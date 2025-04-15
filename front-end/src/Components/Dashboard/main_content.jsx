@@ -1,5 +1,6 @@
 import React from "react";
 
+
 import { Header } from "./components/header";
 import { Sidebar } from "./components/sidebar";
 import { DashboardHeader } from "./components/dashboardHeader";
@@ -18,10 +19,11 @@ export function Main_content() {
           <DashboardHeader />
           <StatisticsCards />
           <PortailsTable />
-          <MenuStructureView /> {}
+          <MenuStructureView />
         </main>
-
       </div>
     </div>
   );
 }
+
+
