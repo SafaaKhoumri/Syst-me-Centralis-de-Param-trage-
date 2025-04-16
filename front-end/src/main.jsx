@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+
 import App from './App.jsx'
 import { Main_content } from './Components/Dashboard/main_content.jsx'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
@@ -14,5 +15,6 @@ createRoot(document.getElementById('root')).render(
         <Route path="/journal" element={<ActivityLog />} />
       </Routes>
     </Router>    
+
   </StrictMode>,
 )
