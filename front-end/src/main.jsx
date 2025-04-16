@@ -1,17 +1,20 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import { Routes,Route, BrowserRouter } from 'react-router-dom'
-import LoginPage from './components/login'
+
+import App from './App.jsx'
+import { Main_content } from './Components/Dashboard/main_content.jsx'
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { ActivityLog } from './Components/Dashboard/components/ActivityLog.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-   
-   <BrowserRouter>
+    <Router>
       <Routes>
-        <Route path="/" element={<LoginPage />} />
-      
+        <Route path="/" element={<Main_content />} />
+        <Route path="/journal" element={<ActivityLog />} />
       </Routes>
-    </BrowserRouter>
+    </Router>    
+
   </StrictMode>,
 )
