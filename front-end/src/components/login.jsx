@@ -161,18 +161,7 @@ const LoginPage = () => {
               </button>
             </form>
           </div>
-          
-          {/* Pied de page */}
-          <div className="px-8 py-4 bg-gray-50 border-t border-gray-200">
-            <div className="text-center">
-              <p className="text-xs text-gray-600">
-                Nouveau sur PORTNET?{' '}
-                <a href="#" className="font-medium text-blue-800 hover:text-blue-700">
-                  Créer un compte
-                </a>
-              </p>
-            </div>
-          </div>
+        
         </div>
         
         {/* Mention de copyright */}
