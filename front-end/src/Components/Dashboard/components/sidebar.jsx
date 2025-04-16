@@ -27,7 +27,7 @@ export function Sidebar({ activeSection, onNavigate }) {
               icon="🕒" 
               label="Journal d'activité" 
               active={activeSection === "journal"}
-              onClick={() => navigate('/journal')} 
+              onClick={() => console.log("Journal d'activité")} 
             />
             <NavItem 
               href="#settings" 
