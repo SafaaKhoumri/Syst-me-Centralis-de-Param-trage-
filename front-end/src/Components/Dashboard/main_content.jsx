@@ -7,7 +7,8 @@ import { DashboardHeader } from "./components/dashboardHeader";
 import { StatisticsCards } from "./components/statisticsCards";
 import { PortailsTable } from "./components/PortailsTable";
 import { MenuStructureView } from "./components/MenuStructureView"; 
-
+import{Logout} from './components/Logout';
+import { ActivityLog } from "./components/ActivityLog";
 // Composant principal
 export function Main_content() {
   return (
@@ -20,6 +21,8 @@ export function Main_content() {
           <StatisticsCards />
           <PortailsTable />
           <MenuStructureView />
+          <Logout/>
+          <ActivityLog />
         </main>
       </div>
     </div>

@@ -4,12 +4,14 @@ import './index.css'
 import App from './App.jsx'
 import { Main_content } from './Components/Dashboard/main_content.jsx'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { ActivityLog } from './Components/Dashboard/components/ActivityLog.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <Router>
       <Routes>
         <Route path="/" element={<Main_content />} />
+        <Route path="/journal" element={<ActivityLog />} />
       </Routes>
     </Router>    
   </StrictMode>,
