@@ -1,6 +1,6 @@
 import React from "react";
 import { NavItem } from "./navItem";
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 export function Sidebar({ activeSection, onNavigate }) {
   const navigate = useNavigate();
 
@@ -10,32 +10,16 @@ export function Sidebar({ activeSection, onNavigate }) {
         <div className="mb-8">
           <h2 className="text-lg font-medium mb-4">Gestion</h2>
           <ul>
-            <NavItem 
-              href="#dashboard" 
-              icon="📈" 
-              label="Tableau de bord" 
-              active={activeSection === "dashboard"}
-              onClick={() => onNavigate("dashboard")} 
-            />
+          <Link class="flex items-center py-2 px-4 rounded hover:bg-indigo-600" to="/homepage/dashboard">📈 Tableau de bord</Link>
           </ul>
         </div>
         <div>
           <h2 className="text-lg font-medium mb-4">Configuration</h2>
           <ul>
-            <NavItem 
-             
-              icon="🕒" 
-              label="Journal d'activité" 
-              active={activeSection === "journal"}
-              onClick={() => console.log("Journal d'activité")} 
-            />
-            <NavItem 
-              href="#settings" 
-              icon="⛓️‍💥" 
-              label="Déconnexion" 
-              active={activeSection === "settings"}
-              onClick={() => onNavigate("settings")} 
-            />
+            <Link class="flex items-center py-2 px-4 rounded hover:bg-indigo-600" to="/homepage/journal">🗂️ Journal d'activité</Link>
+          </ul>
+          <ul>
+          <Link style={{  margin :' 10px ' , marginLeft : '0px' }} class="flex items-center py-2 px-4 rounded hover:bg-indigo-600" to="/logout">⛓️‍💥 deconnection</Link>
           </ul>
         </div>
       </nav>
