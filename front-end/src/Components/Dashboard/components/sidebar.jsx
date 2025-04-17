@@ -10,13 +10,13 @@ export function Sidebar({ activeSection, onNavigate }) {
         <div className="mb-8">
           <h2 className="text-lg font-medium mb-4">Gestion</h2>
           <ul>
-          <Link class="flex items-center py-2 px-4 rounded hover:bg-indigo-600" to="/dashboard">📈 Tableau de bord</Link>
+          <Link class="flex items-center py-2 px-4 rounded hover:bg-indigo-600" to="/homepage/dashboard">📈 Tableau de bord</Link>
           </ul>
         </div>
         <div>
           <h2 className="text-lg font-medium mb-4">Configuration</h2>
           <ul>
-            <Link class="flex items-center py-2 px-4 rounded hover:bg-indigo-600" to="/journal">🗂️ Journal d'activité</Link>
+            <Link class="flex items-center py-2 px-4 rounded hover:bg-indigo-600" to="/homepage/journal">🗂️ Journal d'activité</Link>
           </ul>
           <ul>
           <Link style={{  margin :' 10px ' , marginLeft : '0px' }} class="flex items-center py-2 px-4 rounded hover:bg-indigo-600" to="/logout">⛓️‍💥 deconnection</Link>

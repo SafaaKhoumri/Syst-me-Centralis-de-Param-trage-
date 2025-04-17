@@ -14,12 +14,12 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <Router>
       <Routes>
-        <Route path="/" element={<Main_content />} >
-          <Route index element={<Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/journal" element={<ActivityLog />} />
+        <Route path="/homepage" element={<Main_content />} >
+          <Route index element={<Navigate to="/homepage/dashboard" replace />} />
+          <Route path="/homepage/dashboard" element={<Dashboard />} />
+          <Route path="/homepage/journal" element={<ActivityLog />} />
         </Route>
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/" element={<LoginPage />} />
         <Route path="/logout" element={<Logout />} />
       </Routes>
     </Router>    
