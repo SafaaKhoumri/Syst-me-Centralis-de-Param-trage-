@@ -1,34 +1,78 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 
-// Structure des menus
+// Structure des menus avec sélection de portail
 export function MenuStructureView() {
-  const [menus, setMenus] = useState([
-    {
-      id: 1,
-      title: "Ressources Humaines",
-      createdBy: "Admin Système",
-      active: true,
-      submenus: [
-        { id: 1, title: "Gestion des employés", url: "/rh/employees" },
-        {
-          id: 2,
-          title: "Recrutement",
-          submenus: [
-            { id: 1, title: "Offres d'emploi", url: "/rh/job-offers" },
-            { id: 2, title: "Candidatures", url: "/rh/applications" },
-          ],
-        },
-        { id: 3, title: "Calendrier des congés", url: "/rh/holidays" },
-      ],
-    },
-    {
-      id: 2,
-      title: "Administration",
-      createdBy: "Admin Système",
-      active: true,
-      submenus: [{ id: 1, title: "Gestion des rôles", url: "/admin/roles" }],
-    },
-  ]);
+  // Liste des portails disponibles
+ const [portails, _setPortails] = useState([
+  { id: 1, name: "Portail RH" },
+  { id: 2, name: "Portail Finance" },
+  { id: 3, name: "Portail IT" }
+]);
+  // Portail actuellement sélectionné
+  const [selectedPortail, setSelectedPortail] = useState(1);
+  
+  // Tous les menus stockés par portail
+  const [allMenus, setAllMenus] = useState({
+    1: [  // Menus pour Portail RH (id: 1)
+      {
+        id: 1,
+        title: "Ressources Humaines",
+        createdBy: "Admin Système",
+        active: true,
+        submenus: [
+          { id: 1, title: "Gestion des employés", url: "/rh/employees" },
+          {
+            id: 2,
+            title: "Recrutement",
+            submenus: [
+              { id: 1, title: "Offres d'emploi", url: "/rh/job-offers" },
+              { id: 2, title: "Candidatures", url: "/rh/applications" },
+            ],
+          },
+          { id: 3, title: "Calendrier des congés", url: "/rh/holidays" },
+        ],
+      },
+      {
+        id: 2,
+        title: "Administration",
+        createdBy: "Admin Système",
+        active: true,
+        submenus: [{ id: 1, title: "Gestion des rôles", url: "/admin/roles" }],
+      },
+    ],
+    2: [  // Menus pour Portail Finance (id: 2)
+      {
+        id: 1,
+        title: "Comptabilité",
+        createdBy: "Admin Finance",
+        active: true,
+        submenus: [
+          { id: 1, title: "Factures", url: "/finance/invoices" },
+          { id: 2, title: "Rapports", url: "/finance/reports" },
+        ],
+      }
+    ],
+    3: [  // Menus pour Portail IT (id: 3)
+      {
+        id: 1,
+        title: "Assistance",
+        createdBy: "Admin IT",
+        active: true,
+        submenus: [
+          { id: 1, title: "Tickets", url: "/it/tickets" },
+          { id: 2, title: "Base de connaissances", url: "/it/knowledge" },
+        ],
+      }
+    ]
+  });
+  
+  // Menus du portail actuellement sélectionné
+  const [menus, setMenus] = useState([]);
+  
+  // Mettre à jour les menus quand le portail sélectionné change
+  useEffect(() => {
+    setMenus(allMenus[selectedPortail] || []);
+  }, [selectedPortail, allMenus]);
   
   const [showMainForm, setShowMainForm] = useState(false);
   const [newMenu, setNewMenu] = useState({ title: "", active: true });
@@ -36,35 +80,67 @@ export function MenuStructureView() {
   const handleAddMainMenu = () => {
     if (newMenu.title.trim() === "") return;
     
-    const newId = Math.max(...menus.map(m => m.id), 0) + 1;
-    setMenus([...menus, {
+    const newId = menus.length > 0 ? Math.max(...menus.map(m => m.id), 0) + 1 : 1;
+    const updatedMenus = [...menus, {
       id: newId,
       title: newMenu.title,
       createdBy: "Utilisateur Actuel",
       active: newMenu.active,
       submenus: []
-    }]);
+    }];
+    
+    setMenus(updatedMenus);
+    
+    // Mettre à jour allMenus avec les nouveaux menus pour le portail sélectionné
+    setAllMenus({
+      ...allMenus,
+      [selectedPortail]: updatedMenus
+    });
     
     setNewMenu({ title: "", active: true });
     setShowMainForm(false);
   };
 
+  // Gérer les mises à jour des menus pour le portail sélectionné
+  const handleMenusUpdate = (updatedMenus) => {
+    setMenus(updatedMenus);
+    setAllMenus({
+      ...allMenus,
+      [selectedPortail]: updatedMenus
+    });
+  };
+
   return (
     <div className="bg-white rounded-lg shadow overflow-hidden mt-6">
-      <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
-        <h3 className="text-lg font-medium">Structure des Menus - Portail RH</h3>
-        <button 
-          className="bg-green-600 text-white px-3 py-1 rounded text-sm flex items-center"
-          onClick={() => setShowMainForm(true)}
-        >
-          <span className="mr-1">+</span>
-          Ajouter Menu
-        </button>
+      <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+        <div className="flex justify-between items-center mb-4">
+          <div className="flex items-center">
+            <h3 className="text-lg font-medium">Structure des Menus</h3>
+            <select 
+              className="ml-4 border-gray-300 rounded-md shadow-sm py-1 px-3 text-sm"
+              value={selectedPortail}
+              onChange={(e) => setSelectedPortail(parseInt(e.target.value))}
+            >
+              {portails.map(portail => (
+                <option key={portail.id} value={portail.id}>
+                  {portail.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button 
+            className="bg-green-600 text-white px-3 py-1 rounded text-sm flex items-center"
+            onClick={() => setShowMainForm(true)}
+          >
+            <span className="mr-1">+</span>
+            Ajouter Menu
+          </button>
+        </div>
       </div>
       
       {showMainForm && (
         <div className="p-6 bg-gray-100 border-b">
-          <h4 className="font-medium mb-3">Ajouter un nouveau menu</h4>
+          <h4 className="font-medium mb-3">Ajouter un nouveau menu pour {portails.find(p => p.id === selectedPortail)?.name}</h4>
           <div className="flex flex-col space-y-3">
             <input
               type="text"
@@ -102,16 +178,22 @@ export function MenuStructureView() {
       )}
       
       <div className="p-6">
-        <ul className="space-y-4">
-          {menus.map((menu) => (
-            <MenuItem 
-              key={menu.id} 
-              menu={menu} 
-              onUpdate={(updatedMenus) => setMenus(updatedMenus)}
-              allMenus={menus}
-            />
-          ))}
-        </ul>
+        {menus.length === 0 ? (
+          <div className="text-center py-6 text-gray-500">
+            Aucun menu défini pour ce portail. Cliquez sur "Ajouter Menu" pour commencer.
+          </div>
+        ) : (
+          <ul className="space-y-4">
+            {menus.map((menu) => (
+              <MenuItem 
+                key={menu.id} 
+                menu={menu} 
+                onUpdate={handleMenusUpdate}
+                allMenus={menus}
+              />
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );
@@ -120,7 +202,7 @@ export function MenuStructureView() {
 function MenuItem({ menu, onUpdate, allMenus }) {
   const [showForm, setShowForm] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [newSubmenu, setNewSubmenu] = useState({ title: "", url: "" });
+  const [newSubmenu, setNewSubmenu] = useState({ title: "", url: "", type: "link" });
   
   const handleAddSubmenu = () => {
     if (newSubmenu.title.trim() === "") return;
@@ -137,8 +219,8 @@ function MenuItem({ menu, onUpdate, allMenus }) {
             {
               id: newSubId,
               title: newSubmenu.title,
-              url: newSubmenu.url || undefined,
-              submenus: !newSubmenu.url ? [] : undefined
+              url: newSubmenu.type === "link" ? newSubmenu.url : undefined,
+              submenus: newSubmenu.type === "container" ? [] : undefined
             }
           ]
         };
@@ -147,7 +229,7 @@ function MenuItem({ menu, onUpdate, allMenus }) {
     });
     
     onUpdate(updatedMenus);
-    setNewSubmenu({ title: "", url: "" });
+    setNewSubmenu({ title: "", url: "", type: "link" });
     setShowForm(false);
   };
   
@@ -217,13 +299,44 @@ function MenuItem({ menu, onUpdate, allMenus }) {
               value={newSubmenu.title}
               onChange={(e) => setNewSubmenu({...newSubmenu, title: e.target.value})}
             />
-            <input
-              type="text"
-              placeholder="URL (laisser vide pour un groupe de sous-menus)"
-              className="border rounded p-2"
-              value={newSubmenu.url}
-              onChange={(e) => setNewSubmenu({...newSubmenu, url: e.target.value})}
-            />
+            
+            <div className="flex items-center space-x-4 my-2">
+              <div className="flex items-center">
+                <input
+                  type="radio"
+                  id="typeLien"
+                  name="menuType"
+                  value="link"
+                  checked={newSubmenu.type === "link"}
+                  onChange={() => setNewSubmenu({...newSubmenu, type: "link"})}
+                  className="mr-2"
+                />
+                <label htmlFor="typeLien">Lien (avec URL)</label>
+              </div>
+              <div className="flex items-center">
+                <input
+                  type="radio"
+                  id="typeContainer"
+                  name="menuType"
+                  value="container"
+                  checked={newSubmenu.type === "container"}
+                  onChange={() => setNewSubmenu({...newSubmenu, type: "container"})}
+                  className="mr-2"
+                />
+                <label htmlFor="typeContainer">Conteneur (peut avoir des sous-menus)</label>
+              </div>
+            </div>
+            
+            {newSubmenu.type === "link" && (
+              <input
+                type="text"
+                placeholder="URL du lien"
+                className="border rounded p-2"
+                value={newSubmenu.url}
+                onChange={(e) => setNewSubmenu({...newSubmenu, url: e.target.value})}
+              />
+            )}
+            
             <div className="flex space-x-2">
               <button 
                 className="bg-blue-600 text-white px-3 py-1 rounded text-sm"
@@ -262,7 +375,7 @@ function MenuItem({ menu, onUpdate, allMenus }) {
 function SubMenuItem({ submenu, parentMenu, onUpdate, allMenus }) {
   const [showForm, setShowForm] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [newSubmenu, setNewSubmenu] = useState({ title: "", url: "" });
+  const [newSubmenu, setNewSubmenu] = useState({ title: "", url: "", type: "link" });
   
   const handleAddSubSubmenu = () => {
     if (newSubmenu.title.trim() === "") return;
@@ -276,7 +389,7 @@ function SubMenuItem({ submenu, parentMenu, onUpdate, allMenus }) {
     });
     
     onUpdate(updatedMenus);
-    setNewSubmenu({ title: "", url: "" });
+    setNewSubmenu({ title: "", url: "", type: "link" });
     setShowForm(false);
   };
   
@@ -295,8 +408,8 @@ function SubMenuItem({ submenu, parentMenu, onUpdate, allMenus }) {
             {
               id: newId,
               title: newItem.title,
-              url: newItem.url || undefined,
-              submenus: !newItem.url ? [] : undefined
+              url: newItem.type === "link" ? newItem.url : undefined,
+              submenus: newItem.type === "container" ? [] : undefined
             }
           ]
         };
@@ -398,13 +511,44 @@ function SubMenuItem({ submenu, parentMenu, onUpdate, allMenus }) {
               value={newSubmenu.title}
               onChange={(e) => setNewSubmenu({...newSubmenu, title: e.target.value})}
             />
-            <input
-              type="text"
-              placeholder="URL (laisser vide pour un groupe de sous-menus)"
-              className="border rounded p-2"
-              value={newSubmenu.url}
-              onChange={(e) => setNewSubmenu({...newSubmenu, url: e.target.value})}
-            />
+            
+            <div className="flex items-center space-x-4 my-2">
+              <div className="flex items-center">
+                <input
+                  type="radio"
+                  id={`typeLien-${submenu.id}`}
+                  name={`menuType-${submenu.id}`}
+                  value="link"
+                  checked={newSubmenu.type === "link"}
+                  onChange={() => setNewSubmenu({...newSubmenu, type: "link"})}
+                  className="mr-2"
+                />
+                <label htmlFor={`typeLien-${submenu.id}`}>Lien (avec URL)</label>
+              </div>
+              <div className="flex items-center">
+                <input
+                  type="radio"
+                  id={`typeContainer-${submenu.id}`}
+                  name={`menuType-${submenu.id}`}
+                  value="container"
+                  checked={newSubmenu.type === "container"}
+                  onChange={() => setNewSubmenu({...newSubmenu, type: "container"})}
+                  className="mr-2"
+                />
+                <label htmlFor={`typeContainer-${submenu.id}`}>Conteneur (peut avoir des sous-menus)</label>
+              </div>
+            </div>
+            
+            {newSubmenu.type === "link" && (
+              <input
+                type="text"
+                placeholder="URL du lien"
+                className="border rounded p-2"
+                value={newSubmenu.url}
+                onChange={(e) => setNewSubmenu({...newSubmenu, url: e.target.value})}
+              />
+            )}
+            
             <div className="flex space-x-2">
               <button 
                 className="bg-blue-600 text-white px-3 py-1 rounded text-sm"
