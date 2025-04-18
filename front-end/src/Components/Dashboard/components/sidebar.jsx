@@ -1,9 +1,8 @@
 import React from "react";
 import { NavItem } from "./navItem";
-import { Link, useNavigate } from 'react-router-dom';
-export function Sidebar({ activeSection, onNavigate }) {
-  const navigate = useNavigate();
-
+import { Link } from 'react-router-dom';
+export function Sidebar() {
+ 
   return (
     <aside className="bg-gray-800 text-white w-64 p-6 fixed top-16 bottom-0 left-0 overflow-y-auto">
       <nav>
