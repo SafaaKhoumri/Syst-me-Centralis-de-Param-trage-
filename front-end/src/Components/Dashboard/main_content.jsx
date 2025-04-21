@@ -1,29 +1,22 @@
 import React from "react";
-
-
 import { Header } from "./components/header";
 import { Sidebar } from "./components/sidebar";
-import { DashboardHeader } from "./components/dashboardHeader";
-import { StatisticsCards } from "./components/statisticsCards";
-import { PortailsTable } from "./components/PortailsTable";
-import { MenuStructureView } from "./components/MenuStructureView"; 
-import{Logout} from './components/Logout';
-import { ActivityLog } from "./components/ActivityLog";
+import { SidebarProvider } from "./components/SidebarContext";
 import { Outlet } from "react-router-dom";
-// Composant principal
+
+// Composant principal modifié pour utiliser SidebarProvider
 export function Main_content() {
   return (
-    <div className="bg-gray-100 min-h-screen">
-      <Header />
-      <div className="flex relative">
-        <Sidebar />
-        <main className="flex-1 p-6 ml-64 overflow-auto">
-          <Outlet />
-          
-        </main>
+    <SidebarProvider>
+      <div className="bg-gray-100 min-h-screen">
+        <Header />
+        <div className="flex relative">
+          <Sidebar />
+          <main className="flex-1 p-6 ml-64 overflow-auto">
+            <Outlet />
+          </main>
+        </div>
       </div>
-    </div>
+    </SidebarProvider>
   );
 }
-
-
