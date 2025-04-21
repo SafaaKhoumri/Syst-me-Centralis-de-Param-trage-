@@ -204,6 +204,38 @@ function MenuItem({ menu, onUpdate, allMenus }) {
   const [showConfirm, setShowConfirm] = useState(false);
   const [newSubmenu, setNewSubmenu] = useState({ title: "", url: "", type: "link" });
   
+  // Ajout pour l'édition
+  const [showEditForm, setShowEditForm] = useState(false);
+  const [editedMenu, setEditedMenu] = useState({ title: "", active: true });
+  
+  // Initialiser le formulaire d'édition avec les valeurs actuelles
+  const handleShowEditForm = () => {
+    setEditedMenu({
+      title: menu.title,
+      active: menu.active
+    });
+    setShowEditForm(true);
+  };
+  
+  // Sauvegarder les modifications
+  const handleSaveEdit = () => {
+    if (editedMenu.title.trim() === "") return;
+    
+    const updatedMenus = allMenus.map(m => {
+      if (m.id === menu.id) {
+        return {
+          ...m,
+          title: editedMenu.title,
+          active: editedMenu.active
+        };
+      }
+      return m;
+    });
+    
+    onUpdate(updatedMenus);
+    setShowEditForm(false);
+  };
+  
   const handleAddSubmenu = () => {
     if (newSubmenu.title.trim() === "") return;
     
@@ -252,7 +284,12 @@ function MenuItem({ menu, onUpdate, allMenus }) {
           </div>
         </div>
         <div className="flex space-x-2">
-          <button className="text-green-600 hover:text-green-800">✏️</button>
+          <button 
+            className="text-green-600 hover:text-green-800"
+            onClick={handleShowEditForm}
+          >
+            ✏️
+          </button>
           <button 
             className="text-red-600 hover:text-red-800"
             onClick={() => setShowConfirm(true)}
@@ -267,6 +304,48 @@ function MenuItem({ menu, onUpdate, allMenus }) {
           </button>
         </div>
       </div>
+      
+      {/* Formulaire d'édition */}
+      {showEditForm && (
+        <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+          <h5 className="font-medium mb-2">Modifier le menu</h5>
+          <div className="flex flex-col space-y-2">
+            <input
+              type="text"
+              placeholder="Titre du menu"
+              className="border rounded p-2"
+              value={editedMenu.title}
+              onChange={(e) => setEditedMenu({...editedMenu, title: e.target.value})}
+            />
+            
+            <div className="flex items-center">
+              <input
+                type="checkbox"
+                id={`menuEditActive-${menu.id}`}
+                checked={editedMenu.active}
+                onChange={(e) => setEditedMenu({...editedMenu, active: e.target.checked})}
+                className="mr-2"
+              />
+              <label htmlFor={`menuEditActive-${menu.id}`}>Actif</label>
+            </div>
+            
+            <div className="flex space-x-2">
+              <button 
+                className="bg-green-600 text-white px-3 py-1 rounded text-sm"
+                onClick={handleSaveEdit}
+              >
+                Enregistrer
+              </button>
+              <button 
+                className="bg-gray-400 text-white px-3 py-1 rounded text-sm"
+                onClick={() => setShowEditForm(false)}
+              >
+                Annuler
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       
       {showConfirm && (
         <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg">
@@ -377,6 +456,60 @@ function SubMenuItem({ submenu, parentMenu, onUpdate, allMenus }) {
   const [showConfirm, setShowConfirm] = useState(false);
   const [newSubmenu, setNewSubmenu] = useState({ title: "", url: "", type: "link" });
   
+  // Ajout pour l'édition
+  const [showEditForm, setShowEditForm] = useState(false);
+  const [editedSubmenu, setEditedSubmenu] = useState({ 
+    title: "", 
+    url: "", 
+    type: "link" 
+  });
+  
+  // Initialiser le formulaire d'édition avec les valeurs actuelles
+  const handleShowEditForm = () => {
+    setEditedSubmenu({
+      title: submenu.title,
+      url: submenu.url || "",
+      type: submenu.url ? "link" : "container"
+    });
+    setShowEditForm(true);
+  };
+  
+  // Sauvegarder les modifications
+  const handleSaveEdit = () => {
+    if (editedSubmenu.title.trim() === "") return;
+    
+    const updatedMenus = allMenus.map(m => {
+      if (m.id === parentMenu.id) {
+        const updatedSubmenus = updateSubmenuRecursiveEdit(m.submenus, submenu.id, editedSubmenu);
+        return {...m, submenus: updatedSubmenus};
+      }
+      return m;
+    });
+    
+    onUpdate(updatedMenus);
+    setShowEditForm(false);
+  };
+  
+  // Fonction pour mettre à jour un sous-menu de manière récursive
+  const updateSubmenuRecursiveEdit = (submenus, targetId, editedItem) => {
+    return submenus.map(sm => {
+      if (sm.id === targetId) {
+        return {
+          ...sm,
+          title: editedItem.title,
+          url: editedItem.type === "link" ? editedItem.url : undefined,
+          submenus: editedItem.type === "container" ? (sm.submenus || []) : undefined
+        };
+      } else if (sm.submenus) {
+        return {
+          ...sm,
+          submenus: updateSubmenuRecursiveEdit(sm.submenus, targetId, editedItem)
+        };
+      }
+      return sm;
+    });
+  };
+  
   const handleAddSubSubmenu = () => {
     if (newSubmenu.title.trim() === "") return;
     
@@ -462,7 +595,12 @@ function SubMenuItem({ submenu, parentMenu, onUpdate, allMenus }) {
           </div>
         </div>
         <div className="flex space-x-2">
-          <button className="text-green-600 hover:text-green-800">✏️</button>
+          <button 
+            className="text-green-600 hover:text-green-800"
+            onClick={handleShowEditForm}
+          >
+            ✏️
+          </button>
           <button 
             className="text-red-600 hover:text-red-800"
             onClick={() => setShowConfirm(true)}
@@ -479,6 +617,74 @@ function SubMenuItem({ submenu, parentMenu, onUpdate, allMenus }) {
           )}
         </div>
       </div>
+      
+      {/* Formulaire d'édition */}
+      {showEditForm && (
+        <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+          <h5 className="font-medium mb-2">Modifier le sous-menu</h5>
+          <div className="flex flex-col space-y-2">
+            <input
+              type="text"
+              placeholder="Titre du sous-menu"
+              className="border rounded p-2"
+              value={editedSubmenu.title}
+              onChange={(e) => setEditedSubmenu({...editedSubmenu, title: e.target.value})}
+            />
+            
+            <div className="flex items-center space-x-4 my-2">
+              <div className="flex items-center">
+                <input
+                  type="radio"
+                  id={`editTypeLien-${submenu.id}`}
+                  name={`editMenuType-${submenu.id}`}
+                  value="link"
+                  checked={editedSubmenu.type === "link"}
+                  onChange={() => setEditedSubmenu({...editedSubmenu, type: "link"})}
+                  className="mr-2"
+                />
+                <label htmlFor={`editTypeLien-${submenu.id}`}>Lien (avec URL)</label>
+              </div>
+              <div className="flex items-center">
+                <input
+                  type="radio"
+                  id={`editTypeContainer-${submenu.id}`}
+                  name={`editMenuType-${submenu.id}`}
+                  value="container"
+                  checked={editedSubmenu.type === "container"}
+                  onChange={() => setEditedSubmenu({...editedSubmenu, type: "container"})}
+                  className="mr-2"
+                />
+                <label htmlFor={`editTypeContainer-${submenu.id}`}>Conteneur (peut avoir des sous-menus)</label>
+              </div>
+            </div>
+            
+            {editedSubmenu.type === "link" && (
+              <input
+                type="text"
+                placeholder="URL du lien"
+                className="border rounded p-2"
+                value={editedSubmenu.url}
+                onChange={(e) => setEditedSubmenu({...editedSubmenu, url: e.target.value})}
+              />
+            )}
+            
+            <div className="flex space-x-2">
+              <button 
+                className="bg-green-600 text-white px-3 py-1 rounded text-sm"
+                onClick={handleSaveEdit}
+              >
+                Enregistrer
+              </button>
+              <button 
+                className="bg-gray-400 text-white px-3 py-1 rounded text-sm"
+                onClick={() => setShowEditForm(false)}
+              >
+                Annuler
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       
       {showConfirm && (
         <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg">
