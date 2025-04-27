@@ -175,7 +175,7 @@ export function MenuStructureView() {
             </div>
           </div>
         </div>
-      )}
+      )} 
       
       <div className="p-6">
         {menus.length === 0 ? (
