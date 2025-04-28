@@ -1,12 +1,22 @@
 package com.pfe.backend.Entities;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import jakarta.persistence.*;
 import lombok.Data;
 
 import java.util.List;
 
 @Entity
-@Data
 @Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)
+@JsonTypeInfo(
+        use = JsonTypeInfo.Id.NAME,
+        include = JsonTypeInfo.As.EXISTING_PROPERTY,
+        property = "type",
+        visible = true
+)
+@JsonSubTypes({
+        @JsonSubTypes.Type(value = Menu.class, name = "menu"),
+        @JsonSubTypes.Type(value = GroupMenu.class, name = "groupMenu")})
 public abstract class AbstractMenu {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
@@ -16,7 +26,36 @@ public abstract class AbstractMenu {
     private String cree_par;
     private Integer menu_order;
 
+    public Long getId() {
+        return id;
+    }
 
+    public Boolean getActif() {
+        return actif;
+    }
 
+    public String getCree_par() {
+        return cree_par;
+    }
+
+    public Integer getMenu_order() {
+        return menu_order;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public void setActif(Boolean actif) {
+        this.actif = actif;
+    }
+
+    public void setCree_par(String cree_par) {
+        this.cree_par = cree_par;
+    }
+
+    public void setMenu_order(Integer menu_order) {
+        this.menu_order = menu_order;
+    }
 }
 
