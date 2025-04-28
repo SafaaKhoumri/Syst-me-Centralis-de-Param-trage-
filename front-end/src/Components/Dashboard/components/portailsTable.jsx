@@ -1,12 +1,26 @@
-import React from "react";
-
+import React, { useCallback, useMemo, useState } from "react";
+import { PortalSearch } from "./portailSearch_Input";
 // Tableau des portails
 export function PortailsTable() {
+  const [searchTerm, setSearchTerm] = useState('');
     const portals = [
       { id: 1, name: "Portail RH", roles: ["RH", "Admin"], menus: 5, createdBy: "Admin Système", date: "10/04/2025" },
       { id: 2, name: "Portail Finance", roles: ["Finance", "Admin"], menus: 7, createdBy: "Admin Finance", date: "08/04/2025" },
       { id: 3, name: "Portail IT", roles: ["IT", "Technicien"], menus: 8, createdBy: "Admin Système", date: "12/04/2025" },
     ];
+
+    // Filter portals based on search term
+  const filteredPortals = useMemo(() => {
+    if (!searchTerm) return portals;
+    
+    const lowerCaseSearch = searchTerm.toLowerCase();
+    return portals.filter(portal => 
+      portal.name.toLowerCase().includes(lowerCaseSearch) ||
+      portal.roles.some(role => role.toLowerCase().includes(lowerCaseSearch)) ||
+      portal.createdBy.toLowerCase().includes(lowerCaseSearch)||
+      portal.date.toLowerCase().includes(lowerCaseSearch)
+    );
+  }, [portals, searchTerm]);
 
     // Ligne du tableau des portails
     function PortalRow({ portal }) {
@@ -39,6 +53,12 @@ export function PortailsTable() {
       <div className="bg-white rounded-lg shadow overflow-hidden mb-8">
         <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
           <h3 className="text-lg font-medium">Liste des Portails</h3>
+          <div className="w-64 transition-all duration-300 ease-in-out hover:w-72">
+          <PortalSearch 
+            searchTerm={searchTerm} 
+            onSearchChange={setSearchTerm} 
+          />
+        </div>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
@@ -54,9 +74,21 @@ export function PortailsTable() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {portals.map((portal) => (
-                <PortalRow key={portal.id} portal={portal} />
-              ))}
+              {filteredPortals.length != 0 ? 
+                (filteredPortals.map((portail) => (
+                  <PortalRow key={portail.id} portal={portail} />
+                ))) : filteredPortals.length == 0 ? 
+                <tr>
+                  <td colSpan="7" className="px-6 py-4 text-sm text-gray-500 text-center">
+                    Aucun portail trouvé
+                  </td>
+                </tr> 
+                :
+                (portals.map((portal) => (
+                  <PortalRow key={portal.id} portal={portal} />
+                )))
+            }
+              
             </tbody>
           </table>
         </div>
