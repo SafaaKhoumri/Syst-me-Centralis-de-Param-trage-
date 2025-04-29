@@ -11,9 +11,9 @@ import java.util.List;
 import java.util.Objects;
 
 @Entity
-@NoArgsConstructor
+
 @AllArgsConstructor
-@Data
+
 @Table(name = "group_menu")
 public class GroupMenu extends AbstractMenu{
     @ManyToOne
@@ -21,7 +21,10 @@ public class GroupMenu extends AbstractMenu{
     private GroupMenu parent;
 
     @ManyToMany
-    private List<Role> role;
+    @Column(nullable = true)
+    private List<Role> role = new ArrayList<>();
+
+
 
     @OneToMany(cascade = CascadeType.ALL , fetch = FetchType.EAGER)
     @JoinTable(
@@ -29,5 +32,31 @@ public class GroupMenu extends AbstractMenu{
             joinColumns = @JoinColumn(name = "groupe_menu_id"),
             inverseJoinColumns = @JoinColumn(name = "sous_menu_id")
     )
+    @Column(nullable = true)
     private List<AbstractMenu> sous_menus = new ArrayList<>();
+
+    public GroupMenu getParent() {
+        return parent;
+    }
+
+    public List<Role> getRole() {
+        return role;
+    }
+
+    public List<AbstractMenu> getSous_menus() {
+        return sous_menus;
+    }
+
+    public void setParent(GroupMenu parent) {
+        this.parent = parent;
+    }
+
+    public void setRole(List<Role> role) {
+        this.role = role;
+    }
+
+    public void setSous_menus(List<AbstractMenu> sous_menus) {
+        this.sous_menus = sous_menus;
+    }
+    public GroupMenu(){}
 }

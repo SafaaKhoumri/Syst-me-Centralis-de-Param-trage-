@@ -1,125 +1,721 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from 'react';
+import { ChevronDown, ChevronRight, Pencil, Trash, Plus, Link, FolderOpen, ArrowUp, ArrowDown, MoveVertical } from 'lucide-react';
 
-// Structure des menus avec sélection de portail
 export function MenuStructureView() {
-  // Liste des portails disponibles
- const [portails, _setPortails] = useState([
-  { id: 1, name: "Portail RH" },
-  { id: 2, name: "Portail Finance" },
-  { id: 3, name: "Portail IT" }
-]);
-  // Portail actuellement sélectionné
-  const [selectedPortail, setSelectedPortail] = useState(1);
-  
-  // Tous les menus stockés par portail
+  // État pour les portails disponibles
+  const [portails, setPortails] = useState([
+    { id: 1, name: "Portail RH" },
+    { id: 2, name: "Portail Finance" },
+    { id: 3, name: "Portail IT" }
+  ]);
+
+  // État pour le portail actif
+  const [activePortal, setActivePortal] = useState(1);
+
+  // État pour le mode déplacement
+  const [moveMode, setMoveMode] = useState(false);
+  const [itemToMove, setItemToMove] = useState(null);
+  const [dragTarget, setDragTarget] = useState(null);
+
+  // État pour les menus par portail
   const [allMenus, setAllMenus] = useState({
-    1: [  // Menus pour Portail RH (id: 1)
+    1: [ // Menus pour Portail RH (id: 1)
       {
         id: 1,
         title: "Ressources Humaines",
         createdBy: "Admin Système",
         active: true,
+        ordre: 1,
         submenus: [
-          { id: 1, title: "Gestion des employés", url: "/rh/employees" },
+          { id: 5, title: "Gestion des employés", url: "/rh/employees", ordre: 1 },
           {
-            id: 2,
+            id: 6,
             title: "Recrutement",
+            ordre: 2,
             submenus: [
-              { id: 1, title: "Offres d'emploi", url: "/rh/job-offers" },
-              { id: 2, title: "Candidatures", url: "/rh/applications" },
+              { id: 1, title: "Offres d'emploi", url: "/rh/job-offers", ordre: 1 },
+              { id: 2, title: "Candidatures", url: "/rh/applications", ordre: 2 },
             ],
           },
-          { id: 3, title: "Calendrier des congés", url: "/rh/holidays" },
+          { id: 3, title: "Calendrier des congés", url: "/rh/holidays", ordre: 3 },
         ],
       },
       {
-        id: 2,
+        id: 7,
         title: "Administration",
         createdBy: "Admin Système",
         active: true,
-        submenus: [{ id: 1, title: "Gestion des rôles", url: "/admin/roles" }],
+        ordre: 2,
+        submenus: [{ id: 4, title: "Gestion des rôles", url: "/admin/roles", ordre: 1 }],
       },
     ],
-    2: [  // Menus pour Portail Finance (id: 2)
+    2: [
+      // Menus pour Portail Finance (id: 2)
       {
-        id: 1,
+        id: 3,
         title: "Comptabilité",
         createdBy: "Admin Finance",
         active: true,
+        ordre: 1,
         submenus: [
-          { id: 1, title: "Factures", url: "/finance/invoices" },
-          { id: 2, title: "Rapports", url: "/finance/reports" },
+          { id: 5, title: "Factures", url: "/finance/invoices", ordre: 1 },
+          { id: 6, title: "Rapports", url: "/finance/reports", ordre: 2 },
         ],
       }
     ],
-    3: [  // Menus pour Portail IT (id: 3)
+    3: [
+      // Menus pour Portail IT (id: 3)
       {
-        id: 1,
+        id: 4,
         title: "Assistance",
         createdBy: "Admin IT",
         active: true,
+        ordre: 1,
         submenus: [
-          { id: 1, title: "Tickets", url: "/it/tickets" },
-          { id: 2, title: "Base de connaissances", url: "/it/knowledge" },
+          { id: 7, title: "Tickets", url: "/it/tickets", ordre: 1 },
+          { id: 8, title: "Base de connaissances", url: "/it/knowledge", ordre: 2 },
         ],
       }
     ]
   });
-  
-  // Menus du portail actuellement sélectionné
-  const [menus, setMenus] = useState([]);
-  
-  // Mettre à jour les menus quand le portail sélectionné change
-  useEffect(() => {
-    setMenus(allMenus[selectedPortail] || []);
-  }, [selectedPortail, allMenus]);
-  
-  const [showMainForm, setShowMainForm] = useState(false);
-  const [newMenu, setNewMenu] = useState({ title: "", active: true });
 
-  const handleAddMainMenu = () => {
-    if (newMenu.title.trim() === "") return;
+  // États pour les modals et formulaires
+  const [showModal, setShowModal] = useState(false);
+  const [showTypeSelector, setShowTypeSelector] = useState(false);
+  const [modalType, setModalType] = useState('menu'); // 'menu' ou 'group'
+  const [editingItem, setEditingItem] = useState(null);
+  const [parentItem, setParentItem] = useState(null);
+  const [formData, setFormData] = useState({ title: '', url: '', ordre: 1 });
+  
+  // État pour suivre les éléments dépliés
+  const [expandedItems, setExpandedItems] = useState({});
+
+  // Fonction pour trier les menus par ordre
+  useEffect(() => {
+    // Trier tous les menus et sous-menus par ordre
+    const sortMenusByOrder = () => {
+      const newAllMenus = JSON.parse(JSON.stringify(allMenus));
+      
+      for (const portalId in newAllMenus) {
+        // Trier les menus racine
+        newAllMenus[portalId].sort((a, b) => (a.ordre || 999) - (b.ordre || 999));
+        
+        // Fonction récursive pour trier les sous-menus
+        const sortSubmenus = (items) => {
+          for (let item of items) {
+            if (item.submenus && item.submenus.length > 0) {
+              item.submenus.sort((a, b) => (a.ordre || 999) - (b.ordre || 999));
+              sortSubmenus(item.submenus);
+            }
+          }
+        };
+        
+        sortSubmenus(newAllMenus[portalId]);
+      }
+      
+      setAllMenus(newAllMenus);
+    };
     
-    const newId = menus.length > 0 ? Math.max(...menus.map(m => m.id), 0) + 1 : 1;
-    const updatedMenus = [...menus, {
-      id: newId,
-      title: newMenu.title,
-      createdBy: "Utilisateur Actuel",
-      active: newMenu.active,
-      submenus: []
-    }];
-    
-    setMenus(updatedMenus);
-    
-    // Mettre à jour allMenus avec les nouveaux menus pour le portail sélectionné
-    setAllMenus({
-      ...allMenus,
-      [selectedPortail]: updatedMenus
-    });
-    
-    setNewMenu({ title: "", active: true });
-    setShowMainForm(false);
+    sortMenusByOrder();
+  }, []);
+
+  // Fonction pour basculer l'état déplié d'un élément
+  const toggleExpand = (id) => {
+    setExpandedItems(prev => ({
+      ...prev,
+      [id]: !prev[id]
+    }));
   };
 
-  // Gérer les mises à jour des menus pour le portail sélectionné
-  const handleMenusUpdate = (updatedMenus) => {
-    setMenus(updatedMenus);
-    setAllMenus({
-      ...allMenus,
-      [selectedPortail]: updatedMenus
+  // Fonction pour afficher le sélecteur de type (menu ou groupe)
+  const handleAddClick = (parent = null) => {
+    if (!parent) {
+      // À la racine, on ajoute directement un groupe de menu sans sélecteur
+      setModalType('group');
+      setEditingItem(null);
+      setParentItem(null);
+      
+      // Déterminer l'ordre suivant pour le nouveau groupe
+      const nextOrder = allMenus[activePortal].length > 0 
+        ? Math.max(...allMenus[activePortal].map(item => item.ordre || 0)) + 1 
+        : 1;
+      
+      setFormData({ 
+        title: '', 
+        url: '',
+        active: true,
+        ordre: nextOrder
+      });
+      setShowModal(true);
+    } else {
+      // Dans un sous-menu, on affiche le sélecteur de type
+      setShowTypeSelector(true);
+      setParentItem(parent);
+    }
+  };
+
+  // Fonction pour choisir le type et ouvrir le formulaire
+  const selectItemType = (type) => {
+    setModalType(type);
+    setEditingItem(null);
+    
+    // Déterminer l'ordre suivant pour le nouvel élément dans le parent
+    const nextOrder = parentItem.submenus && parentItem.submenus.length > 0
+      ? Math.max(...parentItem.submenus.map(item => item.ordre || 0)) + 1
+      : 1;
+    
+    setFormData({ 
+      title: '', 
+      url: type === 'menu' ? '/' : '',
+      active: true,
+      ordre: nextOrder
     });
+    setShowTypeSelector(false);
+    setShowModal(true);
+  };
+
+  // Fonction pour afficher le modal d'édition
+  const handleEditItem = (item, type) => {
+    setModalType(type);
+    setEditingItem(item);
+    setFormData({ 
+      title: item.title, 
+      url: item.url || '',
+      active: item.active !== undefined ? item.active : true,
+      ordre: item.ordre || 1
+    });
+    setShowModal(true);
+  };
+
+  // Prépare l'objet à envoyer au backend
+  const prepareDataForBackend = (item, action) => {
+    const timestamp = new Date().toISOString();
+    
+    // Structure de base pour toutes les actions
+    const requestData = {
+      action: action, // 'create', 'update', 'delete', 'reorder'
+      timestamp: timestamp,
+      portalId: activePortal,
+      item: {
+        id: item.id,
+        title: item.title,
+        type: item.url ? 'menu' : 'group',
+        ordre: item.ordre || 1
+      }
+    };
+    
+    // Ajouter des propriétés spécifiques en fonction du type
+    if (item.url) {
+      requestData.item.url = item.url;
+    } else {
+      requestData.item.active = item.active;
+      requestData.item.createdBy = item.createdBy || "Admin Système";  
+    }
+    
+    // Si c'est un sous-menu, ajouter la référence au parent
+    if (parentItem && action === 'create') {
+      requestData.parentId = parentItem.id;
+    }
+    
+    return requestData;
+  };
+
+  // Fonction pour sauvegarder un élément (ajout ou modification)
+  const handleSaveItem = () => {
+    // Clone des menus actuels
+    const newAllMenus = JSON.parse(JSON.stringify(allMenus));
+    
+    // Objet à sauvegarder
+    let savedItem;
+    
+    if (editingItem) {
+      // Mise à jour de l'élément existant
+      savedItem = {
+        ...editingItem,
+        ...formData
+      };
+      
+      updateMenuItemRecursive(newAllMenus[activePortal], editingItem.id, savedItem);
+      
+      // Préparer et afficher les données pour le backend
+      const backendData = prepareDataForBackend(savedItem, 'update');
+      console.log("Données envoyées au backend (UPDATE):", backendData);
+    } else {
+      // Ajout d'un nouvel élément
+      savedItem = {
+        id: Date.now(), // Générer un nouvel ID unique
+        title: formData.title,
+        ordre: formData.ordre,
+        ...(modalType === 'menu' ? { url: formData.url } : { submenus: [] }),
+        ...(modalType === 'group' ? { createdBy: "Admin Système", active: formData.active } : {})
+      };
+      
+      if (!parentItem) {
+        // Ajout à la racine
+        newAllMenus[activePortal].push(savedItem);
+      } else {
+        // Ajout comme sous-menu
+        addToParentRecursive(newAllMenus[activePortal], parentItem.id, savedItem);
+      }
+      
+      // Préparer et afficher les données pour le backend
+      const backendData = prepareDataForBackend(savedItem, 'create');
+      console.log("Données envoyées au backend (CREATE):", backendData);
+    }
+    
+    // Trier les menus par ordre
+    newAllMenus[activePortal].sort((a, b) => (a.ordre || 999) - (b.ordre || 999));
+    
+    // Trier récursivement tous les sous-menus
+    const sortSubmenus = (items) => {
+      for (let item of items) {
+        if (item.submenus && item.submenus.length > 0) {
+          item.submenus.sort((a, b) => (a.ordre || 999) - (b.ordre || 999));
+          sortSubmenus(item.submenus);
+        }
+      }
+    };
+    
+    sortSubmenus(newAllMenus[activePortal]);
+    
+    // Mise à jour de l'état
+    setAllMenus(newAllMenus);
+    
+    // Fermer le modal
+    setShowModal(false);
+    
+    // Log pour afficher le nouvel état des menus
+    console.log("Nouveaux menus:", newAllMenus);
+  };
+  
+  // Fonction récursive pour mettre à jour un élément
+  const updateMenuItemRecursive = (items, id, updatedItem) => {
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].id === id) {
+        items[i] = { ...items[i], ...updatedItem };
+        return true;
+      }
+      
+      if (items[i].submenus) {
+        if (updateMenuItemRecursive(items[i].submenus, id, updatedItem)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+  
+  // Fonction récursive pour ajouter à un parent
+  const addToParentRecursive = (items, parentId, newItem) => {
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].id === parentId) {
+        if (!items[i].submenus) {
+          items[i].submenus = [];
+        }
+        items[i].submenus.push(newItem);
+        return true;
+      }
+      
+      if (items[i].submenus) {
+        if (addToParentRecursive(items[i].submenus, parentId, newItem)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  // Fonction pour déplacer un élément vers le haut
+  const moveItemUp = (item, parentItems = null) => {
+    const newAllMenus = JSON.parse(JSON.stringify(allMenus));
+    
+    if (!parentItems) {
+      // Déplacement à la racine
+      const rootItems = newAllMenus[activePortal];
+      const index = rootItems.findIndex(i => i.id === item.id);
+      
+      if (index > 0) {
+        // Échanger les ordres
+        const tempOrdre = rootItems[index].ordre;
+        rootItems[index].ordre = rootItems[index - 1].ordre;
+        rootItems[index - 1].ordre = tempOrdre;
+        
+        // Trier par ordre
+        rootItems.sort((a, b) => (a.ordre || 999) - (b.ordre || 999));
+      }
+    } else {
+      // Déplacement dans un sous-menu
+      const moveItemUpRecursive = (items) => {
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].submenus) {
+            const index = items[i].submenus.findIndex(sub => sub.id === item.id);
+            
+            if (index > 0) {
+              // Échanger les ordres
+              const tempOrdre = items[i].submenus[index].ordre;
+              items[i].submenus[index].ordre = items[i].submenus[index - 1].ordre;
+              items[i].submenus[index - 1].ordre = tempOrdre;
+              
+              // Trier par ordre
+              items[i].submenus.sort((a, b) => (a.ordre || 999) - (b.ordre || 999));
+              return true;
+            }
+            
+            if (moveItemUpRecursive(items[i].submenus)) {
+              return true;
+            }
+          }
+        }
+        return false;
+      };
+      
+      moveItemUpRecursive(newAllMenus[activePortal]);
+    }
+    
+    // Préparer les données pour le backend
+    const backendData = prepareDataForBackend(item, 'reorder');
+    console.log("Données envoyées au backend (REORDER):", backendData);
+    
+    // Mettre à jour l'état
+    setAllMenus(newAllMenus);
+  };
+  
+  // Fonction pour déplacer un élément vers le bas
+  const moveItemDown = (item, parentItems = null) => {
+    const newAllMenus = JSON.parse(JSON.stringify(allMenus));
+    
+    if (!parentItems) {
+      // Déplacement à la racine
+      const rootItems = newAllMenus[activePortal];
+      const index = rootItems.findIndex(i => i.id === item.id);
+      
+      if (index < rootItems.length - 1) {
+        // Échanger les ordres
+        const tempOrdre = rootItems[index].ordre;
+        rootItems[index].ordre = rootItems[index + 1].ordre;
+        rootItems[index + 1].ordre = tempOrdre;
+        
+        // Trier par ordre
+        rootItems.sort((a, b) => (a.ordre || 999) - (b.ordre || 999));
+      }
+    } else {
+      // Déplacement dans un sous-menu
+      const moveItemDownRecursive = (items) => {
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].submenus) {
+            const index = items[i].submenus.findIndex(sub => sub.id === item.id);
+            
+            if (index !== -1 && index < items[i].submenus.length - 1) {
+              // Échanger les ordres
+              const tempOrdre = items[i].submenus[index].ordre;
+              items[i].submenus[index].ordre = items[i].submenus[index + 1].ordre;
+              items[i].submenus[index + 1].ordre = tempOrdre;
+              
+              // Trier par ordre
+              items[i].submenus.sort((a, b) => (a.ordre || 999) - (b.ordre || 999));
+              return true;
+            }
+            
+            if (moveItemDownRecursive(items[i].submenus)) {
+              return true;
+            }
+          }
+        }
+        return false;
+      };
+      
+      moveItemDownRecursive(newAllMenus[activePortal]);
+    }
+    
+    // Préparer les données pour le backend
+    const backendData = prepareDataForBackend(item, 'reorder');
+    console.log("Données envoyées au backend (REORDER):", backendData);
+    
+    // Mettre à jour l'état
+    setAllMenus(newAllMenus);
+  };
+
+  // Fonctions pour le déplacement par drag & drop
+  const startMoveItem = (item) => {
+    setMoveMode(true);
+    setItemToMove(item);
+  };
+  
+  const handleDragOver = (e, targetItem) => {
+    e.preventDefault();
+    setDragTarget(targetItem);
+  };
+  
+  const handleDrop = (targetItem, targetParent) => {
+    if (!itemToMove || itemToMove.id === targetItem.id) {
+      setMoveMode(false);
+      setItemToMove(null);
+      setDragTarget(null);
+      return;
+    }
+    
+    // Clone des menus actuels
+    const newAllMenus = JSON.parse(JSON.stringify(allMenus));
+    
+    // Fonction pour trouver et supprimer l'élément à déplacer
+    const findAndRemoveItem = (items, sourceId, parentArr = null) => {
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].id === sourceId) {
+          const item = items[i];
+          if (parentArr) {
+            items.splice(i, 1);
+          }
+          return item;
+        }
+        
+        if (items[i].submenus) {
+          const found = findAndRemoveItem(items[i].submenus, sourceId, items[i].submenus);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+    
+    // Fonction pour insérer l'élément à la nouvelle position
+    const insertItemNearTarget = (items, targetId, itemToInsert) => {
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].id === targetId) {
+          // Réorganiser les ordres
+          const currentOrders = items.map(item => item.ordre || 0);
+          const targetOrder = items[i].ordre || i + 1;
+          
+          // Incrémenter les ordres des éléments après la cible
+          for (let j = 0; j < items.length; j++) {
+            if ((items[j].ordre || j + 1) >= targetOrder) {
+              items[j].ordre = (items[j].ordre || j + 1) + 1;
+            }
+          }
+          
+          // Assigner le nouvel ordre à l'élément déplacé
+          itemToInsert.ordre = targetOrder;
+          
+          // Ajouter l'élément à la liste
+          items.push(itemToInsert);
+          
+          // Trier par ordre
+          items.sort((a, b) => (a.ordre || 999) - (b.ordre || 999));
+          return true;
+        }
+        
+        if (items[i].submenus) {
+          if (insertItemNearTarget(items[i].submenus, targetId, itemToInsert)) {
+            return true;
+          }
+        }
+      }
+      return false;
+    };
+    
+    // Trouver et supprimer l'élément à déplacer
+    const itemToInsert = findAndRemoveItem(newAllMenus[activePortal], itemToMove.id, true);
+    
+    if (itemToInsert) {
+      // Insérer l'élément à la nouvelle position
+      insertItemNearTarget(newAllMenus[activePortal], targetItem.id, itemToInsert);
+      
+      // Préparer les données pour le backend
+      const backendData = {
+        action: 'move',
+        timestamp: new Date().toISOString(),
+        portalId: activePortal,
+        item: itemToInsert,
+        targetId: targetItem.id
+      };
+      console.log("Données envoyées au backend (MOVE):", backendData);
+      
+      // Mettre à jour l'état
+      setAllMenus(newAllMenus);
+    }
+    
+    // Réinitialiser l'état du mode déplacement
+    setMoveMode(false);
+    setItemToMove(null);
+    setDragTarget(null);
+  };
+
+  // Fonction pour supprimer un élément
+  const handleDeleteItem = (id, parentItems = null) => {
+    const newAllMenus = JSON.parse(JSON.stringify(allMenus));
+    
+    // Trouver l'élément à supprimer pour préparer les données backend
+    let itemToDelete = null;
+    
+    const findItemById = (items, targetId) => {
+      for (const item of items) {
+        if (item.id === targetId) {
+          return item;
+        }
+        if (item.submenus) {
+          const found = findItemById(item.submenus, targetId);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+    
+    itemToDelete = findItemById(newAllMenus[activePortal], id);
+    
+    if (!parentItems) {
+      // Suppression à la racine
+      newAllMenus[activePortal] = newAllMenus[activePortal].filter(item => item.id !== id);
+    } else {
+      // Suppression récursive
+      deleteItemRecursive(newAllMenus[activePortal], id);
+    }
+    
+    if (itemToDelete) {
+      // Préparer et afficher les données pour le backend
+      const backendData = prepareDataForBackend(itemToDelete, 'delete');
+      console.log("Données envoyées au backend (DELETE):", backendData);
+    }
+    
+    setAllMenus(newAllMenus);
+    console.log("Après suppression:", newAllMenus);
+  };
+  
+  // Fonction récursive pour supprimer un élément
+  const deleteItemRecursive = (items, id) => {
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].id === id) {
+        items.splice(i, 1);
+        return true;
+      }
+      
+      if (items[i].submenus) {
+        const submenuIndex = items[i].submenus.findIndex(sub => sub.id === id);
+        
+        if (submenuIndex !== -1) {
+          items[i].submenus.splice(submenuIndex, 1);
+          return true;
+        }
+        
+        if (deleteItemRecursive(items[i].submenus, id)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  // Composant récursif pour afficher les menus
+  const MenuItems = ({ items, level = 0, parent = null }) => {
+    // Trier les éléments par ordre avant de les rendre
+    const sortedItems = [...items].sort((a, b) => (a.ordre || 999) - (b.ordre || 999));
+    
+    return sortedItems.map(item => (
+      <div 
+        key={item.id} 
+        className={`w-full relative ${
+          dragTarget && dragTarget.id === item.id ? 'bg-blue-100 border border-blue-400' : ''
+        }`}
+        draggable={moveMode}
+        onDragOver={(e) => handleDragOver(e, item)}
+        onDrop={() => handleDrop(item, parent)}
+      >
+        <div 
+          className={`w-full flex items-center py-3 px-2 border-b border-gray-100 ${
+            level === 0 ? 'bg-gray-50' : ''
+          } ${
+            itemToMove && itemToMove.id === item.id ? 'bg-green-100' : ''
+          }`}
+          style={{ paddingLeft: `${(level * 20) + 8}px` }}
+        >
+          {item.submenus ? (
+            <button 
+              onClick={() => toggleExpand(item.id)}
+              className="mr-2 text-gray-500"
+            >
+              {expandedItems[item.id] ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+            </button>
+          ) : (
+            <Link size={18} className="mr-2 text-gray-500" />
+          )}
+          
+          <div className="flex-grow">
+            <div className="font-medium text-gray-800">
+              {item.title}
+              <span className="ml-2 text-xs text-gray-500">(Ordre: {item.ordre || 'Non défini'})</span>
+            </div>
+            {item.url && <div className="text-xs text-gray-500">URL: {item.url}</div>}
+            {item.createdBy && (
+              <div className="text-xs text-gray-500">
+                Créé par: {item.createdBy} {item.active && <span className="text-green-600">| Actif</span>}
+              </div>
+            )}
+          </div>
+          
+          <div className="flex items-center space-x-2">
+            <button 
+              onClick={() => moveItemUp(item, parent?.submenus)}
+              className="p-1 text-blue-500 hover:bg-blue-100 rounded"
+              title="Déplacer vers le haut"
+            >
+              <ArrowUp size={16} />
+            </button>
+            <button 
+              onClick={() => moveItemDown(item, parent?.submenus)}
+              className="p-1 text-blue-500 hover:bg-blue-100 rounded"
+              title="Déplacer vers le bas"
+            >
+              <ArrowDown size={16} />
+            </button>
+            <button 
+              onClick={() => startMoveItem(item)}
+              className={`p-1 hover:bg-blue-100 rounded ${moveMode && itemToMove?.id === item.id ? 'bg-green-200 text-green-700' : 'text-blue-500'}`}
+              title="Déplacer par glisser-déposer"
+            >
+              <MoveVertical size={16} />
+            </button>
+            <button 
+              onClick={() => handleEditItem(item, item.url ? 'menu' : 'group')}
+              className="p-1 text-blue-500 hover:bg-blue-100 rounded"
+            >
+              <Pencil size={16} />
+            </button>
+            <button 
+              onClick={() => handleDeleteItem(item.id, parent?.submenus)}
+              className="p-1 text-red-500 hover:bg-red-100 rounded"
+            >
+              <Trash size={16} />
+            </button>
+            {item.submenus && (
+              <button 
+                onClick={() => handleAddClick(item)}
+                className="p-1 text-green-600 hover:bg-green-100 rounded"
+                title="Ajouter un élément"
+              >
+                <Plus size={16} />
+              </button>
+            )}
+          </div>
+        </div>
+        
+        {item.submenus && expandedItems[item.id] && (
+          <div className="w-full">
+            <MenuItems items={item.submenus} level={level + 1} parent={item} />
+          </div>
+        )}
+      </div>
+    ));
   };
 
   return (
-    <div className="bg-white rounded-lg shadow overflow-hidden mt-6">
-      <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-        <div className="flex justify-between items-center mb-4">
-          <div className="flex items-center">
-            <h3 className="text-lg font-medium">Structure des Menus</h3>
-            <select 
-              className="ml-4 border-gray-300 rounded-md shadow-sm py-1 px-3 text-sm"
-              value={selectedPortail}
-              onChange={(e) => setSelectedPortail(parseInt(e.target.value))}
+    <div className="w-full max-w-6xl mx-auto bg-white rounded-md shadow-sm">
+      {/* En-tête */}
+      <div className="flex justify-between items-center p-4 border-b">
+        <div className="text-lg font-semibold">Structure des Menus</div>
+        
+        <div className="flex items-center">
+          <div className="relative">
+            <select
+              value={activePortal}
+              onChange={(e) => setActivePortal(Number(e.target.value))}
+              className="appearance-none border rounded-md px-4 py-2 pr-8 bg-white"
             >
               {portails.map(portail => (
                 <option key={portail.id} value={portail.id}>
@@ -127,667 +723,157 @@ export function MenuStructureView() {
                 </option>
               ))}
             </select>
+            <ChevronDown size={16} className="absolute right-2 top-3 text-gray-500 pointer-events-none" />
           </div>
+          
           <button 
-            className="bg-green-600 text-white px-3 py-1 rounded text-sm flex items-center"
-            onClick={() => setShowMainForm(true)}
+            onClick={() => handleAddClick()}
+            className="ml-4 px-4 py-2 bg-green-600 text-white rounded-md flex items-center"
           >
-            <span className="mr-1">+</span>
-            Ajouter Menu
+            <Plus size={16} className="mr-1" /> Ajouter Groupe Menu
           </button>
-        </div>
-      </div>
-      
-      {showMainForm && (
-        <div className="p-6 bg-gray-100 border-b">
-          <h4 className="font-medium mb-3">Ajouter un nouveau menu pour {portails.find(p => p.id === selectedPortail)?.name}</h4>
-          <div className="flex flex-col space-y-3">
-            <input
-              type="text"
-              placeholder="Titre du menu"
-              className="border rounded p-2"
-              value={newMenu.title}
-              onChange={(e) => setNewMenu({...newMenu, title: e.target.value})}
-            />
-            <div className="flex items-center">
-              <input
-                type="checkbox"
-                id="menuActive"
-                checked={newMenu.active}
-                onChange={(e) => setNewMenu({...newMenu, active: e.target.checked})}
-                className="mr-2"
-              />
-              <label htmlFor="menuActive">Actif</label>
-            </div>
-            <div className="flex space-x-2">
-              <button 
-                className="bg-green-600 text-white px-3 py-1 rounded"
-                onClick={handleAddMainMenu}
-              >
-                Enregistrer
-              </button>
-              <button 
-                className="bg-gray-400 text-white px-3 py-1 rounded"
-                onClick={() => setShowMainForm(false)}
-              >
-                Annuler
-              </button>
-            </div>
-          </div>
-        </div>
-      )} 
-      
-      <div className="p-6">
-        {menus.length === 0 ? (
-          <div className="text-center py-6 text-gray-500">
-            Aucun menu défini pour ce portail. Cliquez sur "Ajouter Menu" pour commencer.
-          </div>
-        ) : (
-          <ul className="space-y-4">
-            {menus.map((menu) => (
-              <MenuItem 
-                key={menu.id} 
-                menu={menu} 
-                onUpdate={handleMenusUpdate}
-                allMenus={menus}
-              />
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function MenuItem({ menu, onUpdate, allMenus }) {
-  const [showForm, setShowForm] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [newSubmenu, setNewSubmenu] = useState({ title: "", url: "", type: "link" });
-  
-  // Ajout pour l'édition
-  const [showEditForm, setShowEditForm] = useState(false);
-  const [editedMenu, setEditedMenu] = useState({ title: "", active: true });
-  
-  // Initialiser le formulaire d'édition avec les valeurs actuelles
-  const handleShowEditForm = () => {
-    setEditedMenu({
-      title: menu.title,
-      active: menu.active
-    });
-    setShowEditForm(true);
-  };
-  
-  // Sauvegarder les modifications
-  const handleSaveEdit = () => {
-    if (editedMenu.title.trim() === "") return;
-    
-    const updatedMenus = allMenus.map(m => {
-      if (m.id === menu.id) {
-        return {
-          ...m,
-          title: editedMenu.title,
-          active: editedMenu.active
-        };
-      }
-      return m;
-    });
-    
-    onUpdate(updatedMenus);
-    setShowEditForm(false);
-  };
-  
-  const handleAddSubmenu = () => {
-    if (newSubmenu.title.trim() === "") return;
-    
-    const updatedMenus = allMenus.map(m => {
-      if (m.id === menu.id) {
-        const newSubId = m.submenus && m.submenus.length > 0 ? 
-          Math.max(...m.submenus.map(sm => sm.id)) + 1 : 1;
-        
-        return {
-          ...m,
-          submenus: [
-            ...(m.submenus || []),
-            {
-              id: newSubId,
-              title: newSubmenu.title,
-              url: newSubmenu.type === "link" ? newSubmenu.url : undefined,
-              submenus: newSubmenu.type === "container" ? [] : undefined
-            }
-          ]
-        };
-      }
-      return m;
-    });
-    
-    onUpdate(updatedMenus);
-    setNewSubmenu({ title: "", url: "", type: "link" });
-    setShowForm(false);
-  };
-  
-  const handleDelete = () => {
-    const updatedMenus = allMenus.filter(m => m.id !== menu.id);
-    onUpdate(updatedMenus);
-    setShowConfirm(false);
-  };
-
-  return (
-    <li className="bg-gray-50 p-4 rounded-lg">
-      <div className="flex justify-between items-center">
-        <div className="flex items-center">
-          <span className="text-yellow-500 mr-3">📁</span>
-          <div>
-            <h4 className="font-medium">{menu.title}</h4>
-            <p className="text-sm text-gray-500">
-              Créé par: {menu.createdBy} | {menu.active ? "Actif" : "Inactif"}
-            </p>
-          </div>
-        </div>
-        <div className="flex space-x-2">
-          <button 
-            className="text-green-600 hover:text-green-800"
-            onClick={handleShowEditForm}
-          >
-            ✏️
-          </button>
-          <button 
-            className="text-red-600 hover:text-red-800"
-            onClick={() => setShowConfirm(true)}
-          >
-            🗑️
-          </button>
-          <button 
-            className="text-blue-600 hover:text-blue-800"
-            onClick={() => setShowForm(true)}
-          >
-            ➕
-          </button>
-        </div>
-      </div>
-      
-      {/* Formulaire d'édition */}
-      {showEditForm && (
-        <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
-          <h5 className="font-medium mb-2">Modifier le menu</h5>
-          <div className="flex flex-col space-y-2">
-            <input
-              type="text"
-              placeholder="Titre du menu"
-              className="border rounded p-2"
-              value={editedMenu.title}
-              onChange={(e) => setEditedMenu({...editedMenu, title: e.target.value})}
-            />
-            
-            <div className="flex items-center">
-              <input
-                type="checkbox"
-                id={`menuEditActive-${menu.id}`}
-                checked={editedMenu.active}
-                onChange={(e) => setEditedMenu({...editedMenu, active: e.target.checked})}
-                className="mr-2"
-              />
-              <label htmlFor={`menuEditActive-${menu.id}`}>Actif</label>
-            </div>
-            
-            <div className="flex space-x-2">
-              <button 
-                className="bg-green-600 text-white px-3 py-1 rounded text-sm"
-                onClick={handleSaveEdit}
-              >
-                Enregistrer
-              </button>
-              <button 
-                className="bg-gray-400 text-white px-3 py-1 rounded text-sm"
-                onClick={() => setShowEditForm(false)}
-              >
-                Annuler
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      
-      {showConfirm && (
-        <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg">
-          <p className="text-red-700 mb-2">Êtes-vous sûr de vouloir supprimer ce menu et tous ses sous-menus ?</p>
-          <div className="flex space-x-2">
+          
+          {moveMode && (
             <button 
-              className="bg-red-600 text-white px-3 py-1 rounded text-sm"
-              onClick={handleDelete}
+              onClick={() => {
+                setMoveMode(false);
+                setItemToMove(null);
+              }}
+              className="ml-4 px-4 py-2 bg-red-500 text-white rounded-md"
             >
-              Confirmer
-            </button>
-            <button 
-              className="bg-gray-400 text-white px-3 py-1 rounded text-sm"
-              onClick={() => setShowConfirm(false)}
-            >
-              Annuler
-            </button>
-          </div>
-        </div>
-      )}
-      
-      {showForm && (
-        <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-          <h5 className="font-medium mb-2">Ajouter un sous-menu</h5>
-          <div className="flex flex-col space-y-2">
-            <input
-              type="text"
-              placeholder="Titre du sous-menu"
-              className="border rounded p-2"
-              value={newSubmenu.title}
-              onChange={(e) => setNewSubmenu({...newSubmenu, title: e.target.value})}
-            />
-            
-            <div className="flex items-center space-x-4 my-2">
-              <div className="flex items-center">
-                <input
-                  type="radio"
-                  id="typeLien"
-                  name="menuType"
-                  value="link"
-                  checked={newSubmenu.type === "link"}
-                  onChange={() => setNewSubmenu({...newSubmenu, type: "link"})}
-                  className="mr-2"
-                />
-                <label htmlFor="typeLien">Lien (avec URL)</label>
-              </div>
-              <div className="flex items-center">
-                <input
-                  type="radio"
-                  id="typeContainer"
-                  name="menuType"
-                  value="container"
-                  checked={newSubmenu.type === "container"}
-                  onChange={() => setNewSubmenu({...newSubmenu, type: "container"})}
-                  className="mr-2"
-                />
-                <label htmlFor="typeContainer">Conteneur (peut avoir des sous-menus)</label>
-              </div>
-            </div>
-            
-            {newSubmenu.type === "link" && (
-              <input
-                type="text"
-                placeholder="URL du lien"
-                className="border rounded p-2"
-                value={newSubmenu.url}
-                onChange={(e) => setNewSubmenu({...newSubmenu, url: e.target.value})}
-              />
-            )}
-            
-            <div className="flex space-x-2">
-              <button 
-                className="bg-blue-600 text-white px-3 py-1 rounded text-sm"
-                onClick={handleAddSubmenu}
-              >
-                Ajouter
-              </button>
-              <button 
-                className="bg-gray-400 text-white px-3 py-1 rounded text-sm"
-                onClick={() => setShowForm(false)}
-              >
-                Annuler
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      
-      {menu.submenus && menu.submenus.length > 0 && (
-        <ul className="pl-4 mt-4 space-y-3">
-          {menu.submenus.map((submenu) => (
-            <SubMenuItem 
-              key={submenu.id} 
-              submenu={submenu} 
-              parentMenu={menu}
-              onUpdate={onUpdate}
-              allMenus={allMenus}
-            />
-          ))}
-        </ul>
-      )}
-    </li>
-  );
-}
-
-function SubMenuItem({ submenu, parentMenu, onUpdate, allMenus }) {
-  const [showForm, setShowForm] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [newSubmenu, setNewSubmenu] = useState({ title: "", url: "", type: "link" });
-  
-  // Ajout pour l'édition
-  const [showEditForm, setShowEditForm] = useState(false);
-  const [editedSubmenu, setEditedSubmenu] = useState({ 
-    title: "", 
-    url: "", 
-    type: "link" 
-  });
-  
-  // Initialiser le formulaire d'édition avec les valeurs actuelles
-  const handleShowEditForm = () => {
-    setEditedSubmenu({
-      title: submenu.title,
-      url: submenu.url || "",
-      type: submenu.url ? "link" : "container"
-    });
-    setShowEditForm(true);
-  };
-  
-  // Sauvegarder les modifications
-  const handleSaveEdit = () => {
-    if (editedSubmenu.title.trim() === "") return;
-    
-    const updatedMenus = allMenus.map(m => {
-      if (m.id === parentMenu.id) {
-        const updatedSubmenus = updateSubmenuRecursiveEdit(m.submenus, submenu.id, editedSubmenu);
-        return {...m, submenus: updatedSubmenus};
-      }
-      return m;
-    });
-    
-    onUpdate(updatedMenus);
-    setShowEditForm(false);
-  };
-  
-  // Fonction pour mettre à jour un sous-menu de manière récursive
-  const updateSubmenuRecursiveEdit = (submenus, targetId, editedItem) => {
-    return submenus.map(sm => {
-      if (sm.id === targetId) {
-        return {
-          ...sm,
-          title: editedItem.title,
-          url: editedItem.type === "link" ? editedItem.url : undefined,
-          submenus: editedItem.type === "container" ? (sm.submenus || []) : undefined
-        };
-      } else if (sm.submenus) {
-        return {
-          ...sm,
-          submenus: updateSubmenuRecursiveEdit(sm.submenus, targetId, editedItem)
-        };
-      }
-      return sm;
-    });
-  };
-  
-  const handleAddSubSubmenu = () => {
-    if (newSubmenu.title.trim() === "") return;
-    
-    const updatedMenus = allMenus.map(m => {
-      if (m.id === parentMenu.id) {
-        const updatedSubmenus = updateSubmenuRecursive(m.submenus, submenu.id, newSubmenu);
-        return {...m, submenus: updatedSubmenus};
-      }
-      return m;
-    });
-    
-    onUpdate(updatedMenus);
-    setNewSubmenu({ title: "", url: "", type: "link" });
-    setShowForm(false);
-  };
-  
-  const updateSubmenuRecursive = (submenus, targetId, newItem) => {
-    return submenus.map(sm => {
-      if (sm.id === targetId) {
-        // Si ce sous-menu a déjà des sous-menus, ajouter à sa liste
-        const existingSubmenus = sm.submenus || [];
-        const newId = existingSubmenus.length > 0 ? 
-          Math.max(...existingSubmenus.map(s => s.id)) + 1 : 1;
-        
-        return {
-          ...sm,
-          submenus: [
-            ...existingSubmenus,
-            {
-              id: newId,
-              title: newItem.title,
-              url: newItem.type === "link" ? newItem.url : undefined,
-              submenus: newItem.type === "container" ? [] : undefined
-            }
-          ]
-        };
-      } else if (sm.submenus) {
-        // Chercher récursivement dans les sous-menus
-        return {
-          ...sm,
-          submenus: updateSubmenuRecursive(sm.submenus, targetId, newItem)
-        };
-      }
-      return sm;
-    });
-  };
-  
-  const handleDelete = () => {
-    const updatedMenus = allMenus.map(m => {
-      if (m.id === parentMenu.id) {
-        const updatedSubmenus = deleteSubmenuRecursive(m.submenus, submenu.id);
-        return {...m, submenus: updatedSubmenus};
-      }
-      return m;
-    });
-    
-    onUpdate(updatedMenus);
-    setShowConfirm(false);
-  };
-  
-  const deleteSubmenuRecursive = (submenus, targetId) => {
-    return submenus.filter(sm => {
-      if (sm.id === targetId) {
-        return false;
-      } else if (sm.submenus) {
-        sm.submenus = deleteSubmenuRecursive(sm.submenus, targetId);
-      }
-      return true;
-    });
-  };
-
-  return (
-    <li className="bg-white p-3 rounded-lg border border-gray-200">
-      <div className="flex justify-between items-center">
-        <div className="flex items-center">
-          <span className="text-blue-500 mr-3">{submenu.url ? "🔗" : "📁"}</span>
-          <div>
-            <h5 className="font-medium">{submenu.title}</h5>
-            {submenu.url && <p className="text-xs text-gray-500">URL: {submenu.url}</p>}
-            {!submenu.url && submenu.submenus && (
-              <p className="text-xs text-gray-500">Contient {submenu.submenus.length} sous-menus</p>
-            )}
-          </div>
-        </div>
-        <div className="flex space-x-2">
-          <button 
-            className="text-green-600 hover:text-green-800"
-            onClick={handleShowEditForm}
-          >
-            ✏️
-          </button>
-          <button 
-            className="text-red-600 hover:text-red-800"
-            onClick={() => setShowConfirm(true)}
-          >
-            🗑️
-          </button>
-          {!submenu.url && (
-            <button 
-              className="text-blue-600 hover:text-blue-800"
-              onClick={() => setShowForm(true)}
-            >
-              ➕
+              Annuler le déplacement
             </button>
           )}
         </div>
       </div>
-      
-      {/* Formulaire d'édition */}
-      {showEditForm && (
-        <div className="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
-          <h5 className="font-medium mb-2">Modifier le sous-menu</h5>
-          <div className="flex flex-col space-y-2">
-            <input
-              type="text"
-              placeholder="Titre du sous-menu"
-              className="border rounded p-2"
-              value={editedSubmenu.title}
-              onChange={(e) => setEditedSubmenu({...editedSubmenu, title: e.target.value})}
-            />
+
+      {/* Notification en mode déplacement */}
+      {moveMode && (
+        <div className="p-3 bg-yellow-100 border-b border-yellow-300 text-center text-yellow-800">
+          <strong>Mode déplacement actif:</strong> Faites glisser "{itemToMove?.title}" vers un autre emplacement, puis déposez-le pour le déplacer.
+        </div>
+      )}
+      {/* Corps avec la liste des menus */}
+      <div className="w-full">
+        {allMenus[activePortal] && allMenus[activePortal].length > 0 ? (
+          <MenuItems items={allMenus[activePortal]} />
+        ) : (
+          <div className="p-6 text-center text-gray-500">
+            Aucun menu pour ce portail. Ajoutez un groupe de menu pour commencer.
+          </div>
+        )}
+      </div>
+
+      {/* Modal pour sélectionner le type (menu ou groupe) */}
+      {showTypeSelector && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-md">
+            <h3 className="text-lg font-semibold mb-4">
+              Choisir le type d'élément à ajouter
+            </h3>
             
-            <div className="flex items-center space-x-4 my-2">
-              <div className="flex items-center">
-                <input
-                  type="radio"
-                  id={`editTypeLien-${submenu.id}`}
-                  name={`editMenuType-${submenu.id}`}
-                  value="link"
-                  checked={editedSubmenu.type === "link"}
-                  onChange={() => setEditedSubmenu({...editedSubmenu, type: "link"})}
-                  className="mr-2"
-                />
-                <label htmlFor={`editTypeLien-${submenu.id}`}>Lien (avec URL)</label>
-              </div>
-              <div className="flex items-center">
-                <input
-                  type="radio"
-                  id={`editTypeContainer-${submenu.id}`}
-                  name={`editMenuType-${submenu.id}`}
-                  value="container"
-                  checked={editedSubmenu.type === "container"}
-                  onChange={() => setEditedSubmenu({...editedSubmenu, type: "container"})}
-                  className="mr-2"
-                />
-                <label htmlFor={`editTypeContainer-${submenu.id}`}>Conteneur (peut avoir des sous-menus)</label>
-              </div>
+            <div className="grid grid-cols-2 gap-4 mt-4">
+              <button
+                onClick={() => selectItemType('group')}
+                className="flex flex-col items-center justify-center p-4 border rounded-lg hover:bg-blue-50"
+              >
+                <FolderOpen size={36} className="text-blue-600 mb-2" />
+                <span className="font-medium">Groupe de menus</span>
+                <span className="text-xs text-gray-500 mt-1">Sans URL, peut contenir d'autres éléments</span>
+              </button>
+              
+              <button
+                onClick={() => selectItemType('menu')}
+                className="flex flex-col items-center justify-center p-4 border rounded-lg hover:bg-blue-50"
+              >
+                <Link size={36} className="text-green-600 mb-2" />
+                <span className="font-medium">Menu simple</span>
+                <span className="text-xs text-gray-500 mt-1">Avec URL, élément final</span>
+              </button>
             </div>
             
-            {editedSubmenu.type === "link" && (
-              <input
-                type="text"
-                placeholder="URL du lien"
-                className="border rounded p-2"
-                value={editedSubmenu.url}
-                onChange={(e) => setEditedSubmenu({...editedSubmenu, url: e.target.value})}
-              />
-            )}
+            <div className="mt-6 flex justify-end">
+              <button
+                onClick={() => setShowTypeSelector(false)}
+                className="px-4 py-2 border rounded-md text-gray-700 hover:bg-gray-100"
+              >
+                Annuler
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal pour ajouter/modifier un menu */}
+      {showModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-md">
+            <h3 className="text-lg font-semibold mb-4">
+              {editingItem ? 'Modifier' : 'Ajouter'} un {modalType === 'menu' ? 'menu' : 'groupe de menus'}
+            </h3>
             
-            <div className="flex space-x-2">
-              <button 
-                className="bg-green-600 text-white px-3 py-1 rounded text-sm"
-                onClick={handleSaveEdit}
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Titre
+                </label>
+                <input
+                  type="text"
+                  value={formData.title}
+                  onChange={(e) => setFormData({...formData, title: e.target.value})}
+                  className="w-full border rounded-md px-3 py-2"
+                />
+              </div>
+              
+              {modalType === 'menu' && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    URL
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.url}
+                    onChange={(e) => setFormData({...formData, url: e.target.value})}
+                    className="w-full border rounded-md px-3 py-2"
+                  />
+                </div>
+              )}
+              
+              
+              
+              {modalType === 'group' && (
+                <div className="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="active"
+                    checked={formData.active || false}
+                    onChange={(e) => setFormData({...formData, active: e.target.checked})}
+                    className="mr-2"
+                  />
+                  <label htmlFor="active" className="text-sm text-gray-700">
+                    Actif
+                  </label>
+                </div>
+              )}
+            </div>
+            
+            <div className="mt-6 flex justify-end space-x-3">
+              <button
+                onClick={() => setShowModal(false)}
+                className="px-4 py-2 border rounded-md text-gray-700 hover:bg-gray-100"
+              >
+                Annuler
+              </button>
+              <button
+                onClick={handleSaveItem}
+                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
               >
                 Enregistrer
               </button>
-              <button 
-                className="bg-gray-400 text-white px-3 py-1 rounded text-sm"
-                onClick={() => setShowEditForm(false)}
-              >
-                Annuler
-              </button>
             </div>
           </div>
         </div>
       )}
-      
-      {showConfirm && (
-        <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg">
-          <p className="text-red-700 mb-2">Êtes-vous sûr de vouloir supprimer ce sous-menu {submenu.submenus && submenu.submenus.length > 0 ? "et tous ses sous-menus" : ""} ?</p>
-          <div className="flex space-x-2">
-            <button 
-              className="bg-red-600 text-white px-3 py-1 rounded text-sm"
-              onClick={handleDelete}
-            >
-              Confirmer
-            </button>
-            <button 
-              className="bg-gray-400 text-white px-3 py-1 rounded text-sm"
-              onClick={() => setShowConfirm(false)}
-            >
-              Annuler
-            </button>
-          </div>
-        </div>
-      )}
-      
-      {showForm && (
-        <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-          <h5 className="font-medium mb-2">Ajouter un sous-menu</h5>
-          <div className="flex flex-col space-y-2">
-            <input
-              type="text"
-              placeholder="Titre du sous-menu"
-              className="border rounded p-2"
-              value={newSubmenu.title}
-              onChange={(e) => setNewSubmenu({...newSubmenu, title: e.target.value})}
-            />
-            
-            <div className="flex items-center space-x-4 my-2">
-              <div className="flex items-center">
-                <input
-                  type="radio"
-                  id={`typeLien-${submenu.id}`}
-                  name={`menuType-${submenu.id}`}
-                  value="link"
-                  checked={newSubmenu.type === "link"}
-                  onChange={() => setNewSubmenu({...newSubmenu, type: "link"})}
-                  className="mr-2"
-                />
-                <label htmlFor={`typeLien-${submenu.id}`}>Lien (avec URL)</label>
-              </div>
-              <div className="flex items-center">
-                <input
-                  type="radio"
-                  id={`typeContainer-${submenu.id}`}
-                  name={`menuType-${submenu.id}`}
-                  value="container"
-                  checked={newSubmenu.type === "container"}
-                  onChange={() => setNewSubmenu({...newSubmenu, type: "container"})}
-                  className="mr-2"
-                />
-                <label htmlFor={`typeContainer-${submenu.id}`}>Conteneur (peut avoir des sous-menus)</label>
-              </div>
-            </div>
-            
-            {newSubmenu.type === "link" && (
-              <input
-                type="text"
-                placeholder="URL du lien"
-                className="border rounded p-2"
-                value={newSubmenu.url}
-                onChange={(e) => setNewSubmenu({...newSubmenu, url: e.target.value})}
-              />
-            )}
-            
-            <div className="flex space-x-2">
-              <button 
-                className="bg-blue-600 text-white px-3 py-1 rounded text-sm"
-                onClick={handleAddSubSubmenu}
-              >
-                Ajouter
-              </button>
-              <button 
-                className="bg-gray-400 text-white px-3 py-1 rounded text-sm"
-                onClick={() => setShowForm(false)}
-              >
-                Annuler
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      
-      {submenu.submenus && submenu.submenus.length > 0 && (
-        <ul className="pl-4 mt-3 space-y-3">
-          {submenu.submenus.map((sub) => (
-            <SubMenuItem 
-              key={sub.id} 
-              submenu={sub}
-              parentMenu={parentMenu}
-              onUpdate={onUpdate}
-              allMenus={allMenus}
-            />
-          ))}
-        </ul>
-      )}
-    </li>
+    </div>
   );
 }
-
-export default MenuStructureView;
