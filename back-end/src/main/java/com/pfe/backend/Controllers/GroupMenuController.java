@@ -1,9 +1,13 @@
 package com.pfe.backend.Controllers;
 
-import com.pfe.backend.DTOs.GroupMenuDTO;
 import com.pfe.backend.Entities.AbstractMenu;
 import com.pfe.backend.Entities.GroupMenu;
+import com.pfe.backend.Entities.Portail;
+import com.pfe.backend.Entities.Utilisateur;
+import com.pfe.backend.Repo.UtilisateurRepo;
 import com.pfe.backend.Service.GroupMenuService;
+import com.pfe.backend.Service.PortailService;
+import com.pfe.backend.Service.UtilisateurService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,9 +20,16 @@ import java.util.List;
 public class GroupMenuController {
     @Autowired
     GroupMenuService groupMenuService;
-    GroupMenuDTO groupMenuDTO=new GroupMenuDTO();
+    @Autowired
+    UtilisateurService utilisateurService;
+    @Autowired
+    PortailService portailService;
+
     @PostMapping("/add")
-    public ResponseEntity<?> add(@RequestBody GroupMenu groupMenu) {
+    public ResponseEntity<?> add(@RequestBody GroupMenu groupMenu ,@RequestParam(required = false) Long id_portail) {
+        Utilisateur user=utilisateurService.getUtilisateur(Long.valueOf(1));
+        groupMenu.setCree_par(user);
+
         try {
             //check if the object in the request body have parent
             if(groupMenu.getParent()!=null){
@@ -31,15 +42,12 @@ public class GroupMenuController {
                 parent.setSous_menus(sous_menu);//add the request body object to the parent sub menu
                 return ResponseEntity.ok(groupMenuService.addGroupMenu(parent));//save our update
             }else{
-            GroupMenu saved = groupMenuService.addGroupMenu(groupMenu);
+                Portail portail=portailService.getPortail(id_portail).get();
+                portail.setGroupMenu(List.of(groupMenu));
+                GroupMenu saved = groupMenuService.addGroupMenu(groupMenu);
             return ResponseEntity.ok(saved);}
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
-    }
-    @GetMapping("/getById/{id}")
-    public ResponseEntity<?> getById(@PathVariable Long id) {
-
-        return ResponseEntity.ok(groupMenuService.getGroupMenuById(id));
     }
 }

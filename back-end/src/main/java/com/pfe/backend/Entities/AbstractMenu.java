@@ -23,8 +23,10 @@ public abstract class AbstractMenu {
     private Long id;
 
     private Boolean actif;
-    private String cree_par;
+    @ManyToOne
+    private Utilisateur cree_par;
     private Integer menu_order;
+    private String title;
 
     public Long getId() {
         return id;
@@ -34,7 +36,7 @@ public abstract class AbstractMenu {
         return actif;
     }
 
-    public String getCree_par() {
+    public Utilisateur getCree_par() {
         return cree_par;
     }
 
@@ -50,12 +52,20 @@ public abstract class AbstractMenu {
         this.actif = actif;
     }
 
-    public void setCree_par(String cree_par) {
+    public void setCree_par(Utilisateur cree_par) {
         this.cree_par = cree_par;
     }
 
     public void setMenu_order(Integer menu_order) {
         this.menu_order = menu_order;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getTitle() {
+        return title;
     }
 }
 
