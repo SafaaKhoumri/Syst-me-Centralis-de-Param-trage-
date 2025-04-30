@@ -1,13 +1,22 @@
 import { useState, useEffect } from 'react';
 import { ChevronDown, ChevronRight, Pencil, Trash, Plus, Link, FolderOpen, ArrowUp, ArrowDown, MoveVertical } from 'lucide-react';
+import axios from 'axios';
 
 export function MenuStructureView() {
-  // État pour les portails disponibles
-  const [portails, setPortails] = useState([
-    { id: 1, name: "Portail RH" },
-    { id: 2, name: "Portail Finance" },
-    { id: 3, name: "Portail IT" }
-  ]);
+    // État pour les portails disponibles
+    const [portails, setPortails] = useState([
+      { id: 1, name: "Portail RH" },
+      { id: 2, name: "Portail Finance" },
+      { id: 3, name: "Portail IT" }
+    ]);
+
+  useEffect(()=>{
+    axios.get('http://localhost:8085/Portail/getAll').then((response) => {
+      console.log(response.data);
+      setPortails(response.data);
+    }
+  )},[])
+
 
   // État pour le portail actif
   const [activePortal, setActivePortal] = useState(1);

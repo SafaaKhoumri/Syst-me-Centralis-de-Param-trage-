@@ -1,0 +1,24 @@
+package com.pfe.backend.Service;
+
+import com.pfe.backend.Entities.Portail;
+import com.pfe.backend.Repo.PortailRepo;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class PortailService {
+    @Autowired
+    PortailRepo portailRepo;
+    public Optional<Portail> getPortail(Long id) {
+        return portailRepo.findById(id);
+    }
+    public List<Portail> getAllPortail() {
+        return portailRepo.findAll();
+    }
+    public Portail savePortail(Portail portail) {
+        return portailRepo.save(portail);
+    }
+}
