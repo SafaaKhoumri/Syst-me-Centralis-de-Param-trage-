@@ -1,31 +1,56 @@
 package com.pfe.backend.Controllers;
 
 import com.pfe.backend.Entities.Portail;
-import com.pfe.backend.Repositories.PortailRepository;
-
-import java.util.Date;
-import java.util.List;
-
+import com.pfe.backend.Entities.Utilisateur;
+import com.pfe.backend.Repositories.UtilisateurRepo;
+import com.pfe.backend.Service.PortailService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 @RestController
-@RequestMapping("/api/portails")
-@CrossOrigin(origins = "http://localhost:5173") // Important pour éviter le problème de CORS
+@RequestMapping("/Portail")
 public class PortailController {
-
     @Autowired
-    private PortailRepository portailRepository;
+    PortailService portailService;
+    @Autowired
+    UtilisateurRepo utilisateurRepo;
 
-    @PostMapping
-    public Portail ajouterPortail(@RequestBody Portail portail) {
-        portail.setDate_creation(new Date()); // mettre la date actuelle automatiquement
-        return portailRepository.save(portail);
+    @PostMapping("/add")
+    public Portail addPortail(@RequestBody Portail portail) {
+        LocalDateTime currentDateTime = LocalDateTime.now();
+        portail.setDate_creation(currentDateTime);
+        return portailService.savePortail(portail);
     }
 
-    @GetMapping
-    public List<Portail> getAllPortails() {
-        return portailRepository.findAll();
+    @GetMapping("/getById/{id}")
+    public Portail getPortailById(@PathVariable Long id) {
+        return portailService.getPortail(id).get();
     }
 
+    @GetMapping("/getAll")
+    public List<Map<Object, Object>> getAllPortail() {
+        List<Map<Object, Object>> data = new ArrayList<>();
+        for (Portail portail : portailService.getAllPortail()) {
+            Map<Object, Object> portailMap = new HashMap<>();
+            portailMap.put("id", portail.getId());
+            portailMap.put("name", portail.getNom());
+            portailMap.put("createdBy", portail.getUtilisateur().getFullname());
+            portailMap.put("createdAt", portail.getDate_creation());
+            data.add(portailMap);
+        }
+
+        return data;
+    }
+
+    @GetMapping("u/{id}")
+    public Utilisateur getUserById(@PathVariable Long id) {
+
+        return utilisateurRepo.findById(id).get();
+    }
 }
