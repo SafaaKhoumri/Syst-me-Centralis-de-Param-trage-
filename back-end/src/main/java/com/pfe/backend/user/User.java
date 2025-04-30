@@ -1,5 +1,6 @@
 package com.pfe.backend.user;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.pfe.backend.token.Token;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -38,6 +39,7 @@ public class User implements UserDetails {
   private Role role;
 
   @OneToMany(mappedBy = "user")
+  @JsonIgnore
   private List<Token> tokens;
 
   @Override

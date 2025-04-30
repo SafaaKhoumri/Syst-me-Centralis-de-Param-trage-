@@ -1,5 +1,6 @@
 package com.pfe.backend.Entities;
 
+import com.pfe.backend.user.User;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -21,7 +22,7 @@ public class Portail {
     private String nom;
     private LocalDateTime date_creation;
     @ManyToOne
-    private Utilisateur utilisateur;
+    private User utilisateur;
     @ManyToMany
     private List<Role> role = new ArrayList<>();
     @ManyToMany
@@ -40,7 +41,7 @@ public class Portail {
         this.date_creation = date_creation;
     }
 
-    public void setUtilisateur(Utilisateur utilisateur) {
+    public void setUtilisateur(User utilisateur) {
         this.utilisateur = utilisateur;
     }
 
@@ -64,7 +65,7 @@ public class Portail {
         return date_creation;
     }
 
-    public Utilisateur getUtilisateur() {
+    public User getUtilisateur() {
         return utilisateur;
     }
 

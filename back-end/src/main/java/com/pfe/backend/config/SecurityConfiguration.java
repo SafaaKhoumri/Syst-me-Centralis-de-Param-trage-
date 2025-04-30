@@ -1,5 +1,6 @@
 package com.pfe.backend.config;
 
+import com.pfe.backend.user.Role;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,7 +15,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.authentication.logout.LogoutHandler;
 
 
-import static com.pfe.backend.user.Permission.*;
+
 import static com.pfe.backend.user.Role.ADMIN;
 import static com.pfe.backend.user.Role.ADJOINT;
 import static org.springframework.http.HttpMethod.DELETE;
@@ -46,7 +47,7 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(req ->
                         req.requestMatchers("/auth/authenticate")
                                 .permitAll()
-                                .requestMatchers("/auth/register").permitAll()           //hasAnyRole(ADMIN.name())
+                                .requestMatchers("/auth/register").hasAnyRole(Role.ADMIN.name())
                                 .anyRequest()
                                 .authenticated()
                 )

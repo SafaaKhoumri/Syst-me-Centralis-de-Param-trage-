@@ -1,5 +1,6 @@
 package com.pfe.backend.auth;
 
+import com.pfe.backend.user.Role;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,7 @@ public class AuthenticationController {
   public ResponseEntity<AuthenticationResponse> register(
       @RequestBody RegisterRequest request
   ) {
+    request.setRole(Role.ADJOINT);
     return ResponseEntity.ok(service.register(request));
   }
   @PostMapping("/authenticate")
@@ -29,14 +31,6 @@ public class AuthenticationController {
       @RequestBody AuthenticationRequest request
   ) {
     return ResponseEntity.ok(service.authenticate(request));
-  }
-
-  @PostMapping("/refresh-token")
-  public void refreshToken(
-      HttpServletRequest request,
-      HttpServletResponse response
-  ) throws IOException {
-    service.refreshToken(request, response);
   }
 
 

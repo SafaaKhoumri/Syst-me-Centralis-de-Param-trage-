@@ -1,6 +1,7 @@
 package com.pfe.backend.Entities;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.pfe.backend.user.User;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -24,7 +25,7 @@ public abstract class AbstractMenu {
 
     private Boolean actif;
     @ManyToOne
-    private Utilisateur cree_par;
+    private User cree_par;
     private Integer menu_order;
     private String title;
 
@@ -36,7 +37,7 @@ public abstract class AbstractMenu {
         return actif;
     }
 
-    public Utilisateur getCree_par() {
+    public User getCree_par() {
         return cree_par;
     }
 
@@ -52,7 +53,7 @@ public abstract class AbstractMenu {
         this.actif = actif;
     }
 
-    public void setCree_par(Utilisateur cree_par) {
+    public void setCree_par(User cree_par) {
         this.cree_par = cree_par;
     }
 

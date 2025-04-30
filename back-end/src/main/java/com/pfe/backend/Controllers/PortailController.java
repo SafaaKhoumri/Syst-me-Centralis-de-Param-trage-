@@ -4,14 +4,16 @@ import com.pfe.backend.Entities.Portail;
 import com.pfe.backend.Entities.Utilisateur;
 import com.pfe.backend.Repositories.UtilisateurRepo;
 import com.pfe.backend.Service.PortailService;
+import com.pfe.backend.auth.AuthenticationService;
+import com.pfe.backend.config.JwtService;
+import com.pfe.backend.user.User;
+import io.jsonwebtoken.Claims;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @RestController
 @RequestMapping("/Portail")
@@ -20,11 +22,16 @@ public class PortailController {
     PortailService portailService;
     @Autowired
     UtilisateurRepo utilisateurRepo;
+    @Autowired
+    JwtService jwtService;
+    @Autowired
+    AuthenticationService authenticationService;
 
     @PostMapping("/add")
     public Portail addPortail(@RequestBody Portail portail) {
         LocalDateTime currentDateTime = LocalDateTime.now();
         portail.setDate_creation(currentDateTime);
+        portail.setUtilisateur(authenticationService.getCurrentUser().get());
         return portailService.savePortail(portail);
     }
 
@@ -48,9 +55,9 @@ public class PortailController {
         return data;
     }
 
-    @GetMapping("u/{id}")
-    public Utilisateur getUserById(@PathVariable Long id) {
+    @GetMapping("/u")
+    public Optional<User> getUser() {
 
-        return utilisateurRepo.findById(id).get();
+        return authenticationService.getCurrentUser();
     }
 }
