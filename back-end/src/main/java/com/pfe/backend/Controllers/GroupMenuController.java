@@ -4,7 +4,7 @@ import com.pfe.backend.Entities.AbstractMenu;
 import com.pfe.backend.Entities.GroupMenu;
 import com.pfe.backend.Entities.Portail;
 import com.pfe.backend.Entities.Utilisateur;
-import com.pfe.backend.Repo.UtilisateurRepo;
+import com.pfe.backend.Repositories.UtilisateurRepo;
 import com.pfe.backend.Service.GroupMenuService;
 import com.pfe.backend.Service.PortailService;
 import com.pfe.backend.Service.UtilisateurService;

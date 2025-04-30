@@ -3,7 +3,7 @@ package com.pfe.backend;
 import com.pfe.backend.Entities.Role_utilisateur;
 import com.pfe.backend.Entities.Utilisateur;
 import com.pfe.backend.Repo.Role_utilisateurRepo;
-import com.pfe.backend.Repo.UtilisateurRepo;
+import com.pfe.backend.Repositories.UtilisateurRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;

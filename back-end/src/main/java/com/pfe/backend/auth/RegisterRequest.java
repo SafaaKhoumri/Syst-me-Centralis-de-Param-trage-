@@ -13,8 +13,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class RegisterRequest {
 
-  private String firstname;
-  private String lastname;
+  private String fullname;
+  private String cin;
+  private String matricule;
   private String email;
   private String password;
   private Role role;
