@@ -1,5 +1,6 @@
 package com.pfe.backend.Entities;
 
+import com.pfe.backend.user.User;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -15,20 +16,17 @@ import java.util.List;
 @AllArgsConstructor
 
 public class Portail {
-    @Id @GeneratedValue(strategy = GenerationType.AUTO)
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
     private String nom;
     private LocalDateTime date_creation;
     @ManyToOne
-    private Utilisateur utilisateur;
+    private User utilisateur;
     @ManyToMany
     private List<Role> role = new ArrayList<>();
     @ManyToMany
-    @JoinTable(
-            name = "portail_group_menu",
-            joinColumns = @JoinColumn(name = "portail_id"),
-            inverseJoinColumns = @JoinColumn(name = "group_menu_id")
-    )
+    @JoinTable(name = "portail_group_menu", joinColumns = @JoinColumn(name = "portail_id"), inverseJoinColumns = @JoinColumn(name = "group_menu_id"))
     private List<GroupMenu> groupMenu = new ArrayList<>();
 
     public void setId(Long id) {
@@ -43,7 +41,7 @@ public class Portail {
         this.date_creation = date_creation;
     }
 
-    public void setUtilisateur(Utilisateur utilisateur) {
+    public void setUtilisateur(User utilisateur) {
         this.utilisateur = utilisateur;
     }
 
@@ -67,7 +65,7 @@ public class Portail {
         return date_creation;
     }
 
-    public Utilisateur getUtilisateur() {
+    public User getUtilisateur() {
         return utilisateur;
     }
 

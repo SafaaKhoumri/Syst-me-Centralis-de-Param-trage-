@@ -1,19 +1,22 @@
 package com.pfe.backend.Controllers;
 
 import com.pfe.backend.Entities.Menu;
-import com.pfe.backend.Repo.MenuRepo;
+import com.pfe.backend.Repositories.MenuRepository;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
-@RequestMapping("menu")
+@RequestMapping("/api/menus")
+@CrossOrigin(origins = "http://localhost:5173")
 public class MenuController {
+
     @Autowired
-    MenuRepo menuRepo;
-    @PostMapping("/add")
-    public Menu addMenu(Menu menu) {
-        return menuRepo.save(menu);
+    private MenuRepository menuRepository;
+
+    @GetMapping
+    public List<Menu> getAllMenus() {
+        return menuRepository.findAll();
     }
 }

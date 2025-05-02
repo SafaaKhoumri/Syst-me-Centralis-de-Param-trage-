@@ -4,10 +4,11 @@ import com.pfe.backend.Entities.AbstractMenu;
 import com.pfe.backend.Entities.GroupMenu;
 import com.pfe.backend.Entities.Portail;
 import com.pfe.backend.Entities.Utilisateur;
-import com.pfe.backend.Repo.UtilisateurRepo;
+import com.pfe.backend.Repositories.UtilisateurRepo;
 import com.pfe.backend.Service.GroupMenuService;
 import com.pfe.backend.Service.PortailService;
 import com.pfe.backend.Service.UtilisateurService;
+import com.pfe.backend.auth.AuthenticationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,15 +21,15 @@ import java.util.List;
 public class GroupMenuController {
     @Autowired
     GroupMenuService groupMenuService;
-    @Autowired
-    UtilisateurService utilisateurService;
+
     @Autowired
     PortailService portailService;
+    @Autowired
+    AuthenticationService authenticationService;
 
     @PostMapping("/add")
     public ResponseEntity<?> add(@RequestBody GroupMenu groupMenu ,@RequestParam(required = false) Long id_portail) {
-        Utilisateur user=utilisateurService.getUtilisateur(Long.valueOf(1));
-        groupMenu.setCree_par(user);
+        groupMenu.setCree_par(authenticationService.getCurrentUser().get());
 
         try {
             //check if the object in the request body have parent
