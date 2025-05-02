@@ -10,7 +10,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 
 public class Utilisateur {
-    @Id @GeneratedValue(strategy = GenerationType.AUTO)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String fullname;
     private String cin;
@@ -18,7 +19,8 @@ public class Utilisateur {
     private String email;
     private String password;
     @OneToOne
-    Role_utilisateur role_utilisateur;
+    @JoinColumn(name = "role_utilisateur_id")
+    private Role_utilisateur role_utilisateur;
 
     public void setId(Long id) {
         this.id = id;

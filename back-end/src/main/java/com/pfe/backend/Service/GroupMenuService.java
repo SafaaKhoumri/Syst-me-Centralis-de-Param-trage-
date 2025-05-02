@@ -1,7 +1,8 @@
 package com.pfe.backend.Service;
 
 import com.pfe.backend.Entities.GroupMenu;
-import com.pfe.backend.Repo.GroupMenuRepo;
+import com.pfe.backend.Repositories.GroupMenuRepo;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -12,12 +13,15 @@ import java.util.Optional;
 public class GroupMenuService {
     @Autowired
     GroupMenuRepo groupMenuRepo;
+
     public GroupMenu addGroupMenu(GroupMenu groupMenu) {
         return groupMenuRepo.save(groupMenu);
     }
+
     public List<GroupMenu> getAllGroupMenu() {
         return groupMenuRepo.findAll();
     }
+
     public Optional<GroupMenu> getGroupMenuById(Long id) {
         return groupMenuRepo.findById(id);
     }
