@@ -11,6 +11,8 @@ public class webconfig implements WebMvcConfigurer {
         registry.addMapping("/**")
                 .allowedOrigins("http://localhost:5173")
                 .allowedMethods("GET", "POST", "PUT", "DELETE")
-                .maxAge(3600);
+                .maxAge(3600)
+                .allowedHeaders("*") // ou liste explicite : "Authorization", "Content-Type"
+                .allowCredentials(true); // si tu utilises les cookies ou sessions
     }
 }

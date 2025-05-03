@@ -21,28 +21,29 @@ import java.util.List;
 public class Portail {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
-    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class})
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.PortailView.class})
 
     private Long id;
-    @JsonView(menu_portail_view.withoutGroupMenu.class)
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.PortailView.class})
     private String nom;
 
-    @JsonView(menu_portail_view.withoutGroupMenu.class)
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.PortailView.class})
     private LocalDateTime date_creation;
 
     @ManyToOne
-    @JsonView(menu_portail_view.withoutGroupMenu.class)
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.PortailView.class})
     private User utilisateur;
 
     @ManyToMany
-    @JsonView(menu_portail_view.withoutGroupMenu.class)
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.PortailView.class})
     private List<Role> role = new ArrayList<>();
 
-    @JsonView(menu_portail_view.withGroupMenu.class)
+    @JsonView({menu_portail_view.withGroupMenu.class , menu_portail_view.PortailView.class})
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "portail_group_menu", joinColumns = @JoinColumn(name = "portail_id"), inverseJoinColumns = @JoinColumn(name = "group_menu_id"))
     private List<GroupMenu> groupMenu = new ArrayList<>();
 
+    @JsonView({menu_portail_view.PortailView.class})
     @ManyToMany
     private List<Menu> menus = new ArrayList<>();
 

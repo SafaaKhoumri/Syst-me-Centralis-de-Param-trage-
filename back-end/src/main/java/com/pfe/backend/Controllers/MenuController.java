@@ -16,7 +16,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/menu")
@@ -39,16 +41,12 @@ public class MenuController {
     @PostMapping("/add")
     @JsonView(menu_portail_view.withGroupMenu.class)
     public Menu add(@RequestBody Menu menu){
-        List<AbstractMenu> abmenus=new ArrayList<>();
-        abmenus.add(menu);
-        List<Menu> menus=new ArrayList<>();
-        menus.add(menu);
         menu.setCree_par(authenticationService.getCurrentUser().get());
         Menu m=menuService.add(menu);
 
         for(Portail portail : menu.getPortails()){
             Portail p= portailService.getPortail(portail.getId()).get();
-            p.setMenus(menus);
+            p.getMenus().add(menu);
             portailService.savePortail(p);
         }
 
@@ -64,4 +62,7 @@ public class MenuController {
     public Menu getById(@PathVariable Long id){
         return menuService.getMenuById(id);
     }
+
+
+
 }
