@@ -2,6 +2,7 @@ package com.pfe.backend.Controllers;
 
 import com.pfe.backend.Entities.Portail;
 import com.pfe.backend.Entities.Utilisateur;
+import com.pfe.backend.Repositories.PortailRepository;
 import com.pfe.backend.Repositories.UtilisateurRepo;
 import com.pfe.backend.Service.PortailService;
 import com.pfe.backend.auth.AuthenticationService;
@@ -26,6 +27,9 @@ public class PortailController {
     JwtService jwtService;
     @Autowired
     AuthenticationService authenticationService;
+
+    @Autowired
+    private PortailRepository portailRepository;
 
     @PostMapping("/add")
     public Portail addPortail(@RequestBody Portail portail) {
@@ -53,6 +57,11 @@ public class PortailController {
         }
 
         return data;
+    }
+
+    @GetMapping
+    public List<Portail> getAllPortails() {
+        return portailRepository.findAll();
     }
 
     @GetMapping("/u")

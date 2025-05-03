@@ -2,7 +2,7 @@ package com.pfe.backend;
 
 import com.pfe.backend.Entities.Role_utilisateur;
 import com.pfe.backend.Entities.Utilisateur;
-import com.pfe.backend.Repo.Role_utilisateurRepo;
+import com.pfe.backend.Repositories.Role_utilisateurRepo;
 import com.pfe.backend.Repositories.UtilisateurRepo;
 import com.pfe.backend.user.Role;
 import com.pfe.backend.user.User;
@@ -18,7 +18,6 @@ public class DataLoader implements CommandLineRunner {
     UserRepository utilisateurRepo;
     @Autowired
     PasswordEncoder passwordEncoder;
-
 
     @Override
     public void run(String... args) throws Exception {

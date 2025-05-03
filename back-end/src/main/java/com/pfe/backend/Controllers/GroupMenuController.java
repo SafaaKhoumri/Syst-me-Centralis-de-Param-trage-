@@ -28,25 +28,27 @@ public class GroupMenuController {
     AuthenticationService authenticationService;
 
     @PostMapping("/add")
-    public ResponseEntity<?> add(@RequestBody GroupMenu groupMenu ,@RequestParam(required = false) Long id_portail) {
+    public ResponseEntity<?> add(@RequestBody GroupMenu groupMenu, @RequestParam(required = false) Long id_portail) {
         groupMenu.setCree_par(authenticationService.getCurrentUser().get());
 
         try {
-            //check if the object in the request body have parent
-            if(groupMenu.getParent()!=null){
-                GroupMenu parent = groupMenuService.getGroupMenuById(groupMenu.getParent().getId()).get(); //in this case we will get the line of parent
-                List<AbstractMenu> sous_menu = parent.getSous_menus(); //get the sous menu of the parent
-                if(sous_menu==null){ //check if he has sous menu
+            // check if the object in the request body have parent
+            if (groupMenu.getParent() != null) {
+                GroupMenu parent = groupMenuService.getGroupMenuById(groupMenu.getParent().getId()).get(); // in this
+                List<AbstractMenu> sous_menu = parent.getSous_menus(); // get the sous menu of the parent
+                if (sous_menu == null) { // check if he has sous menu
                     sous_menu = new ArrayList<>();
                 }
                 sous_menu.add(groupMenu);
-                parent.setSous_menus(sous_menu);//add the request body object to the parent sub menu
-                return ResponseEntity.ok(groupMenuService.addGroupMenu(parent));//save our update
-            }else{
-                Portail portail=portailService.getPortail(id_portail).get();
+                parent.setSous_menus(sous_menu);// add the request body object to the parent sub menu
+                return ResponseEntity.ok(groupMenuService.addGroupMenu(parent));// save our update
+            } else {
+                Portail portail = portailService.getPortail(id_portail).get();
                 portail.setGroupMenu(List.of(groupMenu));
                 GroupMenu saved = groupMenuService.addGroupMenu(groupMenu);
-            return ResponseEntity.ok(saved);}
+                return ResponseEntity.ok(
+                        saved);
+            }
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }

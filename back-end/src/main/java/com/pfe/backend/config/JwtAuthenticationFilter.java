@@ -24,28 +24,26 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @Component
-
-
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
-@Autowired
+  @Autowired
   private final JwtService jwtService;
-@Autowired
+  @Autowired
   private final UserDetailsService userDetailsService;
-@Autowired
+  @Autowired
   private final TokenRepository tokenRepository;
 
-    public JwtAuthenticationFilter(JwtService jwtService, UserDetailsService userDetailsService, TokenRepository tokenRepository) {
-        this.jwtService = jwtService;
-        this.userDetailsService = userDetailsService;
-        this.tokenRepository = tokenRepository;
-    }
+  public JwtAuthenticationFilter(JwtService jwtService, UserDetailsService userDetailsService,
+      TokenRepository tokenRepository) {
+    this.jwtService = jwtService;
+    this.userDetailsService = userDetailsService;
+    this.tokenRepository = tokenRepository;
+  }
 
-    @Override
+  @Override
   protected void doFilterInternal(
       @NonNull HttpServletRequest request,
       @NonNull HttpServletResponse response,
-      @NonNull FilterChain filterChain
-  ) throws ServletException, IOException {
+      @NonNull FilterChain filterChain) throws ServletException, IOException {
     if (request.getServletPath().contains("/auth")) {
       filterChain.doFilter(request, response);
       return;
@@ -53,7 +51,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     final String authHeader = request.getHeader("Authorization");
     final String jwt;
     final String userEmail;
-    if (authHeader == null ||!authHeader.startsWith("Bearer ")) {
+    if (authHeader == null || !authHeader.startsWith("Bearer ")) {
       filterChain.doFilter(request, response);
       return;
     }
@@ -68,11 +66,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
             userDetails,
             null,
-            userDetails.getAuthorities()
-        );
+            userDetails.getAuthorities());
         authToken.setDetails(
-            new WebAuthenticationDetailsSource().buildDetails(request)
-        );
+            new WebAuthenticationDetailsSource().buildDetails(request));
         SecurityContextHolder.getContext().setAuthentication(authToken);
       }
     }

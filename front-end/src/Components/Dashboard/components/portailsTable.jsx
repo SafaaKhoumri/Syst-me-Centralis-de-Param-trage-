@@ -10,7 +10,7 @@ export function PortailsTable() {
   useEffect(() => {
     const fetchPortails = async () => {
       try {
-        const response = await fetch("http://localhost:8085/api/portails");
+        const response = await fetch("http://localhost:8085/Portail");
         if (!response.ok) {
           throw new Error(`Erreur HTTP: ${response.status}`);
         }
