@@ -1,0 +1,23 @@
+package com.pfe.backend.Service;
+
+import com.pfe.backend.Entities.Menu;
+import com.pfe.backend.Repositories.MenuRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class MenuService {
+    @Autowired
+    MenuRepository menuRepository;
+    public Menu add(Menu menu){
+        return menuRepository.save(menu);
+    }
+    public List<Menu> getAllMenu(){
+        return menuRepository.findAll();
+    }
+    public Menu getMenuById(Long id){
+        return menuRepository.findById(id).get();
+    }
+}
