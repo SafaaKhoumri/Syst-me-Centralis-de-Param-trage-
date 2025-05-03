@@ -1,7 +1,9 @@
 package com.pfe.backend.Entities;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.fasterxml.jackson.annotation.JsonView;
 import com.pfe.backend.user.User;
+import com.pfe.backend.views.menu_portail_view;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -21,12 +23,20 @@ import java.util.List;
 public abstract class AbstractMenu {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class})
     private Long id;
 
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class})
     private Boolean actif;
+
     @ManyToOne
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class})
     private User cree_par;
+
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class})
     private Integer menu_order;
+
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class})
     private String title;
 
     public Long getId() {

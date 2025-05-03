@@ -21,10 +21,6 @@ public class PortailController {
     @Autowired
     PortailService portailService;
     @Autowired
-    UtilisateurRepo utilisateurRepo;
-    @Autowired
-    JwtService jwtService;
-    @Autowired
     AuthenticationService authenticationService;
 
     @PostMapping("/add")

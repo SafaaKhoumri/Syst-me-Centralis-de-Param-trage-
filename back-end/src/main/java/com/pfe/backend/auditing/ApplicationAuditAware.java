@@ -1,7 +1,7 @@
 package com.pfe.backend.auditing;
 
 
-import com.pfe.backend.user.User;
+//import com.pfe.backend.user.User;
 import org.springframework.data.domain.AuditorAware;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -23,7 +23,8 @@ public class ApplicationAuditAware implements AuditorAware<Integer> {
             return Optional.empty();
         }
 
-        User userPrincipal = (User) authentication.getPrincipal();
-        return Optional.ofNullable(userPrincipal.getId());
+//        User userPrincipal = (User) authentication.getPrincipal();
+//        return Optional.ofNullable(userPrincipal.getId());
+        return  null;
     }
 }
