@@ -6,7 +6,7 @@ import App from './App.jsx'
 import { Main_content } from './Components/Dashboard/main_content.jsx'
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { ActivityLog } from './Components/Dashboard/components/ActivityLog.jsx'
-import LoginPage from './Components/login.jsx'
+import LoginPage from './Components/Dashboard/components/login.jsx'
 import { Logout } from './Components/Dashboard/components/Logout.jsx'
 import { Dashboard } from './Components/Dashboard/components/dashboard.jsx'
 

@@ -10,11 +10,11 @@ export function StatisticsCards() {
   
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  /*useEffect(() => {
     const fetchStats = async () => {
       setLoading(true);
       try {
-        const response = await fetch('http://localhost:8085/api/stats');
+        //const response = await fetch('http://localhost:8085/api/stats');
         if (response.ok) {
           const data = await response.json();
           setStats({
@@ -33,7 +33,7 @@ export function StatisticsCards() {
     };
   
     fetchStats();
-  }, []);
+  }, []);*/
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
