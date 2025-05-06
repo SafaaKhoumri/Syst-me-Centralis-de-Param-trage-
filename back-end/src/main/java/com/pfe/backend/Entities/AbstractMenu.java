@@ -1,6 +1,9 @@
 package com.pfe.backend.Entities;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.fasterxml.jackson.annotation.JsonView;
+import com.pfe.backend.user.User;
+import com.pfe.backend.views.menu_portail_view;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -20,12 +23,20 @@ import java.util.List;
 public abstract class AbstractMenu {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.PortailView.class , menu_portail_view.getAllGroupMenu_to_frontend.class})
     private Long id;
 
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.getAllGroupMenu_to_frontend.class})
     private Boolean actif;
+
     @ManyToOne
-    private Utilisateur cree_par;
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.getAllGroupMenu_to_frontend.class})
+    private User cree_par;
+
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.getAllGroupMenu_to_frontend.class})
     private Integer menu_order;
+
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.PortailView.class , menu_portail_view.getAllGroupMenu_to_frontend.class})
     private String title;
 
     public Long getId() {
@@ -36,7 +47,7 @@ public abstract class AbstractMenu {
         return actif;
     }
 
-    public Utilisateur getCree_par() {
+    public User getCree_par() {
         return cree_par;
     }
 
@@ -52,7 +63,7 @@ public abstract class AbstractMenu {
         this.actif = actif;
     }
 
-    public void setCree_par(Utilisateur cree_par) {
+    public void setCree_par(User cree_par) {
         this.cree_par = cree_par;
     }
 

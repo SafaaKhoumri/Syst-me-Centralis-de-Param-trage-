@@ -1,4 +1,4 @@
-package com.pfe.backend.Repo;
+package com.pfe.backend.Repositories;
 
 import com.pfe.backend.Entities.Utilisateur;
 import org.springframework.data.jpa.repository.JpaRepository;

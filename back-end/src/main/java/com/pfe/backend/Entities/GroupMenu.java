@@ -1,8 +1,6 @@
 package com.pfe.backend.Entities;
-import com.fasterxml.jackson.annotation.JsonBackReference;
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.*;
+import com.pfe.backend.views.menu_portail_view;
 import jakarta.persistence.*;
 
 import jakarta.persistence.Entity;
@@ -19,18 +17,23 @@ import java.util.Objects;
 @AllArgsConstructor
 
 @Table(name = "group_menu")
+@JsonIdentityInfo(
+        generator = ObjectIdGenerators.PropertyGenerator.class,
+        property = "id")
 public class GroupMenu extends AbstractMenu{
+    @JsonView(menu_portail_view.MenuWithoutGroupMenu.class)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_id")
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "sous_menus"}) // Ignore ces propriétés dans le parent
     private GroupMenu parent;
 
+    @JsonView(menu_portail_view.MenuWithoutGroupMenu.class)
     @ManyToMany
     @Column(nullable = true)
     private List<Role> role = new ArrayList<>();
 
 
-
+    @JsonView({menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.getAllGroupMenu_to_frontend.class})
     @OneToMany(cascade = CascadeType.ALL , fetch = FetchType.EAGER)
     @JoinTable(
             name = "groupe_menu_sous_menus",

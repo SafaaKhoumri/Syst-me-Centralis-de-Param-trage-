@@ -1,7 +1,7 @@
 package com.pfe.backend.Service;
 
 import com.pfe.backend.Entities.GroupMenu;
-import com.pfe.backend.Repo.GroupMenuRepo;
+import com.pfe.backend.Repositories.GroupMenuRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -20,5 +20,9 @@ public class GroupMenuService {
     }
     public Optional<GroupMenu> getGroupMenuById(Long id) {
         return groupMenuRepo.findById(id);
+    }
+    public void deleteGroupMenu(Long id) {
+        groupMenuRepo.deleteById(id);
+
     }
 }

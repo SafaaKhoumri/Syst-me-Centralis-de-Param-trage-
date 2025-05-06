@@ -1,9 +1,13 @@
 package com.pfe.backend.Entities;
 
+import com.fasterxml.jackson.annotation.JsonView;
+import com.pfe.backend.user.User;
+import com.pfe.backend.views.menu_portail_view;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Fetch;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -15,21 +19,42 @@ import java.util.List;
 @AllArgsConstructor
 
 public class Portail {
-    @Id @GeneratedValue(strategy = GenerationType.AUTO)
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.PortailView.class})
+
     private Long id;
+
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.PortailView.class , menu_portail_view.AllModification.class})
     private String nom;
+
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.PortailView.class})
     private LocalDateTime date_creation;
+
     @ManyToOne
-    private Utilisateur utilisateur;
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.PortailView.class})
+    private User utilisateur;
+
     @ManyToMany
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.PortailView.class})
     private List<Role> role = new ArrayList<>();
-    @ManyToMany
-    @JoinTable(
-            name = "portail_group_menu",
-            joinColumns = @JoinColumn(name = "portail_id"),
-            inverseJoinColumns = @JoinColumn(name = "group_menu_id")
-    )
+
+    @JsonView({menu_portail_view.withGroupMenu.class , menu_portail_view.PortailView.class})
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "portail_group_menu", joinColumns = @JoinColumn(name = "portail_id"), inverseJoinColumns = @JoinColumn(name = "group_menu_id"))
     private List<GroupMenu> groupMenu = new ArrayList<>();
+
+    @JsonView({menu_portail_view.PortailView.class})
+    @ManyToMany
+    private List<Menu> menus = new ArrayList<>();
+
+
+    public List<Menu> getMenus() {
+        return menus;
+    }
+    public void setMenus(List<Menu> menus) {
+        this.menus = menus;
+    }
 
     public void setId(Long id) {
         this.id = id;
@@ -43,7 +68,7 @@ public class Portail {
         this.date_creation = date_creation;
     }
 
-    public void setUtilisateur(Utilisateur utilisateur) {
+    public void setUtilisateur(User utilisateur) {
         this.utilisateur = utilisateur;
     }
 
@@ -67,7 +92,7 @@ public class Portail {
         return date_creation;
     }
 
-    public Utilisateur getUtilisateur() {
+    public User getUtilisateur() {
         return utilisateur;
     }
 
