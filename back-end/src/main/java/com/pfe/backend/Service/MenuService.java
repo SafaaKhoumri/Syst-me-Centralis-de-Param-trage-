@@ -20,4 +20,7 @@ public class MenuService {
     public Menu getMenuById(Long id){
         return menuRepository.findById(id).get();
     }
+    public void deleteMenu(Long id){
+        menuRepository.deleteById(id);
+    }
 }
