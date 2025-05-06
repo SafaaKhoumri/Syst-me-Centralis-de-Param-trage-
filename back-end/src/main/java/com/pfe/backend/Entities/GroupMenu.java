@@ -33,7 +33,7 @@ public class GroupMenu extends AbstractMenu{
     private List<Role> role = new ArrayList<>();
 
 
-    @JsonView(menu_portail_view.MenuWithoutGroupMenu.class)
+    @JsonView({menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.getAllGroupMenu_to_frontend.class})
     @OneToMany(cascade = CascadeType.ALL , fetch = FetchType.EAGER)
     @JoinTable(
             name = "groupe_menu_sous_menus",

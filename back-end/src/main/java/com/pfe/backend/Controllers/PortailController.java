@@ -49,13 +49,15 @@ public class PortailController {
     @GetMapping("/getAll")
     public List<Map<Object,Object>> listPoratil(){
         List<Map<Object,Object>> data=new ArrayList<>();
-        Map<Object,Object> portailMap=new HashMap<>();
+
         for(Portail p:portailService.getAllPortail()){
+            Map<Object,Object> portailMap=new HashMap<>();
             portailMap.put("id",p.getId());
-            portailMap.put("nom",p.getNom());
-            portailMap.put("date_creation",p.getDate_creation());
-            portailMap.put("utilisateur",p.getUtilisateur().getFullname());
-            portailMap.put("menu", (long) p.getMenus().size());
+            portailMap.put("name",p.getNom());
+            portailMap.put("date",p.getDate_creation());
+            portailMap.put("createdBy",p.getUtilisateur().getFullname());
+            portailMap.put("menus", (long) p.getMenus().size());
+            portailMap.put("roles",p.getRole());
             data.add(portailMap);
         }
         return data;
