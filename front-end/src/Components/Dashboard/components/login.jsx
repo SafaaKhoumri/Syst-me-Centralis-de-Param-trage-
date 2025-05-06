@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
-import background from "../images/bachground2.jpg";
+import background from "../../../images/bachground2.jpg";
+import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 
 
 const LoginPage = () => {
+  const navigate= useNavigate();
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -39,6 +42,13 @@ const LoginPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    axios.post('http://localhost:8085/auth/authenticate', formData).then((response) => {
+      sessionStorage.setItem('token', response.data.access_token);
+      console.log('Token:', sessionStorage.getItem('token'));
+      navigate('/homepage');
+    }).catch((error) => {
+      console.error('Erreur de connexion:', error);}
+      );
     if (validateForm()) {
       setIsSubmitting(true);
 
