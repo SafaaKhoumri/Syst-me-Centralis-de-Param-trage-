@@ -25,4 +25,10 @@ public class GroupMenuService {
         groupMenuRepo.deleteById(id);
 
     }
+    public GroupMenu getGroupMenuByMenu_order(int order){
+        return groupMenuRepo.findByMenuOrder(order);
+    }
+    public List<GroupMenu> getGroupMenuByParentId(Long id){
+        return groupMenuRepo.findByParentId(id);
+    }
 }
