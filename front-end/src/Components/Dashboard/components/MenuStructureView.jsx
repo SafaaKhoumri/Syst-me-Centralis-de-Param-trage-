@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, Pencil, Trash, Plus, Link, FolderOpen, Arrow
 import axios from 'axios';
 import api from '../axiosCustm/axiosConf';
 import { useAxiosInstance } from '../hook/useAxiosInstance';
+import { jwtDecode } from 'jwt-decode';
 
 export function MenuStructureView() {
   const axiosInstance = useAxiosInstance();
@@ -25,66 +26,8 @@ export function MenuStructureView() {
   const [dragTarget, setDragTarget] = useState(null);
 
   // État pour les menus par portail
-  const [allMenus, setAllMenus] = useState({
-    1: [ // Menus pour Portail RH (id: 1)
-      {
-        id: 1,
-        title: "Ressources Humaines",
-        createdBy: "Admin Système",
-        active: true,
-        menuOrder: 1,
-        sous_menus: [
-          { id: 5, title: "Gestion des employés", url: "/rh/employees", menuOrder: 1 },
-          {
-            id: 6,
-            title: "Recrutement",
-            menuOrder: 2,
-            sous_menus: [
-              { id: 1, title: "Offres d'emploi", url: "/rh/job-offers", menuOrder: 1 },
-              { id: 2, title: "Candidatures", url: "/rh/applications", menuOrder: 2 },
-            ],
-          },
-          { id: 3, title: "Calendrier des congés", url: "/rh/holidays", menuOrder: 3 },
-        ],
-      },
-      {
-        id: 7,
-        title: "Administration",
-        createdBy: "Admin Système",
-        active: true,
-        menuOrder: 2,
-        sous_menus: [{ id: 4, title: "Gestion des rôles", url: "/admin/roles", menuOrder: 1 }],
-      },
-    ],
-    2: [
-      // Menus pour Portail Finance (id: 2)
-      {
-        id: 3,
-        title: "Comptabilité",
-        createdBy: "Admin Finance",
-        active: true,
-        menuOrder: 1,
-        sous_menus: [
-          { id: 5, title: "Factures", url: "/finance/invoices", menuOrder: 1 },
-          { id: 6, title: "Rapports", url: "/finance/reports", menuOrder: 2 },
-        ],
-      }
-    ],
-    3: [
-      // Menus pour Portail IT (id: 3)
-      {
-        id: 4,
-        title: "Assistance",
-        createdBy: "Admin IT",
-        active: true,
-        menuOrder: 1,
-        sous_menus: [
-          { id: 7, title: "Tickets", url: "/it/tickets", menuOrder: 1 },
-          { id: 8, title: "Base de connaissances", url: "/it/knowledge", menuOrder: 2 },
-        ],
-      }
-    ]
-  });
+  const [allMenus, setAllMenus] = useState({})
+  
 
   useEffect(() => {
     // Vérifier si un token existe avant de faire la requête
@@ -121,7 +64,7 @@ export function MenuStructureView() {
   const [modalType, setModalType] = useState('menu'); // 'menu' ou 'group'
   const [editingItem, setEditingItem] = useState(null);
   const [parentItem, setParentItem] = useState(null);
-  const [formData, setFormData] = useState({ title: '', url: '', menuOrder: 1 });
+  const [formData, setFormData] = useState({ title: '', url: '', menuOrder: 1 ,createdBy: '',parent:null, active: true}); // Données du formulaire
   
   // État pour suivre les éléments dépliés
   const [expandedItems, setExpandedItems] = useState({});
@@ -180,13 +123,15 @@ export function MenuStructureView() {
         title: '', 
         url: '',
         active: true,
-        menuOrder: nextOrder
+        menuOrder: nextOrder,
+        createdBy: jwtDecode(sessionStorage.getItem('token')).full_name
       });
       setShowModal(true);
     } else {
       // Dans un sous-menu, on affiche le sélecteur de type
       setShowTypeSelector(true);
       setParentItem(parent);
+      console.log("Parent item:", parent);
     }
   };
 
@@ -204,7 +149,8 @@ export function MenuStructureView() {
       title: '', 
       url: type === 'menu' ? '/' : '',
       active: true,
-      menuOrder: nextOrder
+      menuOrder: nextOrder,
+      createdBy: jwtDecode(sessionStorage.getItem('token')).full_name
     });
     setShowTypeSelector(false);
     setShowModal(true);
@@ -218,14 +164,14 @@ export function MenuStructureView() {
       title: item.title, 
       url: item.url || '',
       active: item.active !== undefined ? item.active : true,
-      menuOrder: item.menuOrder || 1
+      menuOrder: item.menuOrder || 1,
+      createdBy: jwtDecode(sessionStorage.getItem('token')).full_name
     });
     setShowModal(true);
   };
 
   // Prépare l'objet à envoyer au backend
   const prepareDataForBackend = (item, action) => {
-    const timestamp = new Date().toISOString();
     
     // Structure de base pour toutes les actions
     const requestData = {
@@ -236,7 +182,8 @@ export function MenuStructureView() {
         id: item.id,
         title: item.title,
         type: item.url ? 'menu' : 'group',
-        menuOrder: item.menuOrder || 1
+        menuOrder: item.menuOrder || 1,
+        createdBy:jwtDecode(sessionStorage.getItem('token')).full_name
       }
     };
     
@@ -245,7 +192,7 @@ export function MenuStructureView() {
       requestData.item.url = item.url;
     } else {
       requestData.item.active = item.active;
-      requestData.item.createdBy = item.createdBy || "Admin Système";  
+      requestData.item.createdBy = jwtDecode(sessionStorage.getItem('token')).full_name;  
     }
     
     // Si c'est un sous-menu, ajouter la référence au parent
@@ -257,7 +204,7 @@ export function MenuStructureView() {
   };
 
   // Fonction pour sauvegarder un élément (ajout ou modification)
-  const handleSaveItem = () => {
+  const handleSaveItem = async () => {
     // Clone des menus actuels
     const newAllMenus = JSON.parse(JSON.stringify(allMenus));
     
@@ -278,44 +225,43 @@ export function MenuStructureView() {
       console.log("Données envoyées au backend (UPDATE):", backendData);
     } else {
       // Ajout d'un nouvel élément
+      const tocken = sessionStorage.getItem('token');
       savedItem = {
-        id: Date.now(), // Générer un nouvel ID unique
+        id: null, // Générer un nouvel ID unique
         title: formData.title,
         menuOrder: formData.menuOrder,
-        ...(modalType === 'menu' ? { url: formData.url } : { sous_menus: [] }),
-        ...(modalType === 'group' ? { createdBy: "Admin Système", active: formData.active } : {})
+        parent: parentItem ? {
+          id: parentItem.id,
+          type: "groupMenu",
+          active: parentItem.active,
+          menuOrder: parentItem.menuOrder,
+          title: parentItem.title,
+          role: parentItem.role,
+          sous_menus: []
+        }: null,
+        role:[],
+        actif: formData.active ,
+        type: modalType === 'menu' ? "menu" : "groupMenu",
+        ...(modalType === 'menu' ? { url: formData.url } : {sous_menus: [] })
       };
       
-      if (!parentItem) {
-        // Ajout à la racine
-        newAllMenus[activePortal].push(savedItem);
-      } else {
-        // Ajout comme sous-menu
-        addToParentRecursive(newAllMenus[activePortal], parentItem.id, savedItem);
-      }
+       
       
-      // Préparer et afficher les données pour le backend
-      const backendData = prepareDataForBackend(savedItem, 'create');
-      console.log("Données envoyées au backend (CREATE):", backendData);
-    }
-    
-    // Trier les menus par ordre
-    newAllMenus[activePortal].sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
-    
-    // Trier récursivement tous les sous-menus
-    const sortSubmenus = (items) => {
-      for (let item of items) {
-        if (item.sous_menus && item.sous_menus.length > 0) {
-          item.sous_menus.sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
-          sortSubmenus(item.sous_menus);
-        }
+      if(savedItem.parent === null){
+        await axiosInstance.post(`/groupmenu/add?id_portail=${activePortal}`, savedItem).then(response => {
+          console.log('Réponse du backend:', response.data);
+        })
+      }else{
+        await axiosInstance.post(`/groupmenu/add`, savedItem).then(response => {
+          console.log('Réponse du backend:', response.data);
+        }).catch(error => {
+          console.error('Erreur lors de l\'ajout du sous-menu:', error);
+        })
       }
-    };
-    
-    sortSubmenus(newAllMenus[activePortal]);
-    
-    // Mise à jour de l'état
-    setAllMenus(newAllMenus);
+      await axiosInstance.get('/groupmenu/getAll').then(response => {
+        setAllMenus(response.data);
+      })
+    }
     
     // Fermer le modal
     setShowModal(false);
@@ -324,43 +270,8 @@ export function MenuStructureView() {
     console.log("Nouveaux menus:", newAllMenus);
   };
   
-  // Fonction récursive pour mettre à jour un élément
-  const updateMenuItemRecursive = (items, id, updatedItem) => {
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].id === id) {
-        items[i] = { ...items[i], ...updatedItem };
-        return true;
-      }
-      
-      if (items[i].sous_menus) {
-        if (updateMenuItemRecursive(items[i].sous_menus, id, updatedItem)) {
-          return true;
-        }
-      }
-    }
-    return false;
-  };
   
-  // Fonction récursive pour ajouter à un parent
-  const addToParentRecursive = (items, parentId, newItem) => {
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].id === parentId) {
-        if (!items[i].sous_menus) {
-          items[i].sous_menus = [];
-        }
-        items[i].sous_menus.push(newItem);
-        return true;
-      }
-      
-      if (items[i].sous_menus) {
-        if (addToParentRecursive(items[i].sous_menus, parentId, newItem)) {
-          return true;
-        }
-      }
-    }
-    return false;
-  };
-
+  
   // Fonction pour déplacer un élément vers le haut
   const moveItemUp = async (item, parentItems = null) => {
     const newAllMenus = JSON.parse(JSON.stringify(allMenus));
