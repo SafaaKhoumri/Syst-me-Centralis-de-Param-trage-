@@ -10,7 +10,7 @@ export function PortailsTable() {
   const [searchTerm, setSearchTerm] = useState("");
   const [portail1, setPortail1] = useState([
     { id: 1, name: "Portail RH", roles: ["RH", "Admin"], menus: 5, createdBy: "Admin Système", date: "10/04/2025" },
-    { id: 2, name: "Portail Finance", roles: ["Finance", "Admin"], menus: 7, createdBy: "Admin Finance", date: "08/04/2025" },
+    { id: 2, name: "Portail Fitnance", roles: ["Finance", "Admin"], menus: 7, createdBy: "Admin Finance", date: "08/04/2025" },
     { id: 3, name: "Portail IT", roles: ["IT", "Technicien"], menus: 8, createdBy: "Admin Système", date: "12/04/2025" },
   ])
 

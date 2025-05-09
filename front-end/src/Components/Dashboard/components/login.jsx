@@ -3,9 +3,8 @@ import background from "../../../images/bachground2.jpg";
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
-
 const LoginPage = () => {
-  const navigate= useNavigate();
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -41,24 +40,28 @@ const LoginPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    axios.post('http://localhost:8085/auth/authenticate', formData).then((response) => {
-      sessionStorage.setItem('token', response.data.access_token);
-      console.log('Token:', sessionStorage.getItem('token'));
-      navigate('/homepage');
-    }).catch((error) => {
-      console.error('Erreur de connexion:', error);}
-      );
+    
     if (validateForm()) {
       setIsSubmitting(true);
-
+      
       try {
         console.log('Tentative de connexion avec:', formData);
-
-        await new Promise(resolve => setTimeout(resolve, 1000));
-
-        // Redirection simulée
-        // window.location.href = '/dashboard';
+        
+        // Make sure we're sending the data as a JSON object with explicit headers
+        const response = await axios.post('http://localhost:8085/auth/authenticate', 
+          formData,
+          {
+            headers: {
+              'Content-Type': 'application/json'
+            }
+          }
+        );
+        
+        // Handle successful response
+        sessionStorage.setItem('token', response.data.access_token);
+        console.log('Token:', sessionStorage.getItem('token'));
+        navigate('/homepage');
+        
       } catch (error) {
         console.error('Erreur de connexion:', error);
         setErrors({ submit: 'Identifiants incorrects. Veuillez réessayer.' });
@@ -69,7 +72,6 @@ const LoginPage = () => {
   };
 
   return (
-    
     <div
       className="flex justify-center items-center min-h-screen bg-cover bg-center"
       style={{ backgroundImage: `url(${background})` }}

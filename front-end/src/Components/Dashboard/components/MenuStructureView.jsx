@@ -32,19 +32,19 @@ export function MenuStructureView() {
         title: "Ressources Humaines",
         createdBy: "Admin Système",
         active: true,
-        menu_order: 1,
+        menuOrder: 1,
         sous_menus: [
-          { id: 5, title: "Gestion des employés", url: "/rh/employees", menu_order: 1 },
+          { id: 5, title: "Gestion des employés", url: "/rh/employees", menuOrder: 1 },
           {
             id: 6,
             title: "Recrutement",
-            menu_order: 2,
+            menuOrder: 2,
             sous_menus: [
-              { id: 1, title: "Offres d'emploi", url: "/rh/job-offers", menu_order: 1 },
-              { id: 2, title: "Candidatures", url: "/rh/applications", menu_order: 2 },
+              { id: 1, title: "Offres d'emploi", url: "/rh/job-offers", menuOrder: 1 },
+              { id: 2, title: "Candidatures", url: "/rh/applications", menuOrder: 2 },
             ],
           },
-          { id: 3, title: "Calendrier des congés", url: "/rh/holidays", menu_order: 3 },
+          { id: 3, title: "Calendrier des congés", url: "/rh/holidays", menuOrder: 3 },
         ],
       },
       {
@@ -52,8 +52,8 @@ export function MenuStructureView() {
         title: "Administration",
         createdBy: "Admin Système",
         active: true,
-        menu_order: 2,
-        sous_menus: [{ id: 4, title: "Gestion des rôles", url: "/admin/roles", menu_order: 1 }],
+        menuOrder: 2,
+        sous_menus: [{ id: 4, title: "Gestion des rôles", url: "/admin/roles", menuOrder: 1 }],
       },
     ],
     2: [
@@ -63,10 +63,10 @@ export function MenuStructureView() {
         title: "Comptabilité",
         createdBy: "Admin Finance",
         active: true,
-        menu_order: 1,
+        menuOrder: 1,
         sous_menus: [
-          { id: 5, title: "Factures", url: "/finance/invoices", menu_order: 1 },
-          { id: 6, title: "Rapports", url: "/finance/reports", menu_order: 2 },
+          { id: 5, title: "Factures", url: "/finance/invoices", menuOrder: 1 },
+          { id: 6, title: "Rapports", url: "/finance/reports", menuOrder: 2 },
         ],
       }
     ],
@@ -77,10 +77,10 @@ export function MenuStructureView() {
         title: "Assistance",
         createdBy: "Admin IT",
         active: true,
-        menu_order: 1,
+        menuOrder: 1,
         sous_menus: [
-          { id: 7, title: "Tickets", url: "/it/tickets", menu_order: 1 },
-          { id: 8, title: "Base de connaissances", url: "/it/knowledge", menu_order: 2 },
+          { id: 7, title: "Tickets", url: "/it/tickets", menuOrder: 1 },
+          { id: 8, title: "Base de connaissances", url: "/it/knowledge", menuOrder: 2 },
         ],
       }
     ]
@@ -121,7 +121,7 @@ export function MenuStructureView() {
   const [modalType, setModalType] = useState('menu'); // 'menu' ou 'group'
   const [editingItem, setEditingItem] = useState(null);
   const [parentItem, setParentItem] = useState(null);
-  const [formData, setFormData] = useState({ title: '', url: '', menu_order: 1 });
+  const [formData, setFormData] = useState({ title: '', url: '', menuOrder: 1 });
   
   // État pour suivre les éléments dépliés
   const [expandedItems, setExpandedItems] = useState({});
@@ -134,13 +134,13 @@ export function MenuStructureView() {
       
       for (const portalId in newAllMenus) {
         // Trier les menus racine
-        newAllMenus[portalId].sort((a, b) => (a.menu_order || 999) - (b.menu_order || 999));
+        newAllMenus[portalId].sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
         
         // Fonction récursive pour trier les sous-menus
         const sortSubmenus = (items) => {
           for (let item of items) {
             if (item.sous_menus && item.sous_menus.length > 0) {
-              item.sous_menus.sort((a, b) => (a.menu_order || 999) - (b.menu_order || 999));
+              item.sous_menus.sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
               sortSubmenus(item.sous_menus);
             }
           }
@@ -173,14 +173,14 @@ export function MenuStructureView() {
       
       // Déterminer l'ordre suivant pour le nouveau groupe
       const nextOrder = allMenus[activePortal].length > 0 
-        ? Math.max(...allMenus[activePortal].map(item => item.menu_order || 0)) + 1 
+        ? Math.max(...allMenus[activePortal].map(item => item.menuOrder || 0)) + 1 
         : 1;
       
       setFormData({ 
         title: '', 
         url: '',
         active: true,
-        menu_order: nextOrder
+        menuOrder: nextOrder
       });
       setShowModal(true);
     } else {
@@ -197,14 +197,14 @@ export function MenuStructureView() {
     
     // Déterminer l'ordre suivant pour le nouvel élément dans le parent
     const nextOrder = parentItem.sous_menus && parentItem.sous_menus.length > 0
-      ? Math.max(...parentItem.sous_menus.map(item => item.menu_order || 0)) + 1
+      ? Math.max(...parentItem.sous_menus.map(item => item.menuOrder || 0)) + 1
       : 1;
     
     setFormData({ 
       title: '', 
       url: type === 'menu' ? '/' : '',
       active: true,
-      menu_order: nextOrder
+      menuOrder: nextOrder
     });
     setShowTypeSelector(false);
     setShowModal(true);
@@ -218,7 +218,7 @@ export function MenuStructureView() {
       title: item.title, 
       url: item.url || '',
       active: item.active !== undefined ? item.active : true,
-      menu_order: item.menu_order || 1
+      menuOrder: item.menuOrder || 1
     });
     setShowModal(true);
   };
@@ -236,7 +236,7 @@ export function MenuStructureView() {
         id: item.id,
         title: item.title,
         type: item.url ? 'menu' : 'group',
-        menu_order: item.menu_order || 1
+        menuOrder: item.menuOrder || 1
       }
     };
     
@@ -281,7 +281,7 @@ export function MenuStructureView() {
       savedItem = {
         id: Date.now(), // Générer un nouvel ID unique
         title: formData.title,
-        menu_order: formData.menu_order,
+        menuOrder: formData.menuOrder,
         ...(modalType === 'menu' ? { url: formData.url } : { sous_menus: [] }),
         ...(modalType === 'group' ? { createdBy: "Admin Système", active: formData.active } : {})
       };
@@ -300,13 +300,13 @@ export function MenuStructureView() {
     }
     
     // Trier les menus par ordre
-    newAllMenus[activePortal].sort((a, b) => (a.menu_order || 999) - (b.menu_order || 999));
+    newAllMenus[activePortal].sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
     
     // Trier récursivement tous les sous-menus
     const sortSubmenus = (items) => {
       for (let item of items) {
         if (item.sous_menus && item.sous_menus.length > 0) {
-          item.sous_menus.sort((a, b) => (a.menu_order || 999) - (b.menu_order || 999));
+          item.sous_menus.sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
           sortSubmenus(item.sous_menus);
         }
       }
@@ -362,7 +362,7 @@ export function MenuStructureView() {
   };
 
   // Fonction pour déplacer un élément vers le haut
-  const moveItemUp = (item, parentItems = null) => {
+  const moveItemUp = async (item, parentItems = null) => {
     const newAllMenus = JSON.parse(JSON.stringify(allMenus));
     
     if (!parentItems) {
@@ -372,12 +372,12 @@ export function MenuStructureView() {
       
       if (index > 0) {
         // Échanger les ordres
-        const tempOrdre = rootItems[index].menu_order;
-        rootItems[index].menu_order = rootItems[index - 1].menu_order;
-        rootItems[index - 1].menu_order = tempOrdre;
+        const tempOrdre = rootItems[index].menuOrder;
+        rootItems[index].menuOrder = rootItems[index - 1].menuOrder;
+        rootItems[index - 1].menuOrder = tempOrdre;
         
         // Trier par ordre
-        rootItems.sort((a, b) => (a.menu_order || 999) - (b.menu_order || 999));
+        rootItems.sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
       }
     } else {
       // Déplacement dans un sous-menu
@@ -388,12 +388,12 @@ export function MenuStructureView() {
             
             if (index > 0) {
               // Échanger les ordres
-              const tempOrdre = items[i].sous_menus[index].menu_order;
-              items[i].sous_menus[index].menu_order = items[i].sous_menus[index - 1].menu_order;
-              items[i].sous_menus[index - 1].menu_order = tempOrdre;
+              const tempOrdre = items[i].sous_menus[index].menuOrder;
+              items[i].sous_menus[index].menuOrder = items[i].sous_menus[index - 1].menuOrder;
+              items[i].sous_menus[index - 1].menuOrder = tempOrdre;
               
               // Trier par ordre
-              items[i].sous_menus.sort((a, b) => (a.menu_order || 999) - (b.menu_order || 999));
+              items[i].sous_menus.sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
               return true;
             }
             
@@ -410,14 +410,20 @@ export function MenuStructureView() {
     
     // Préparer les données pour le backend
     const backendData = prepareDataForBackend(item, 'reorder');
-    console.log("Données envoyées au backend (REORDER):", backendData);
+    item.menuOrder = item.menuOrder - 1; // Ajuster l'ordre pour le backend
+    typeof item.parent === 'object' ? item.parent=item.parent.id : null;
+    console.log("Données envoyées au backend (REORDER):", item);
+    await axiosInstance.post('/groupmenu/moveup', item);
+    await axiosInstance.get('/groupmenu/getAll').then(response => {
+      setAllMenus(response.data);
+    })
     
-    // Mettre à jour l'état
-    setAllMenus(newAllMenus);
+    
+
   };
   
   // Fonction pour déplacer un élément vers le bas
-  const moveItemDown = (item, parentItems = null) => {
+  const moveItemDown = async (item, parentItems = null) => {
     const newAllMenus = JSON.parse(JSON.stringify(allMenus));
     
     if (!parentItems) {
@@ -427,12 +433,12 @@ export function MenuStructureView() {
       
       if (index < rootItems.length - 1) {
         // Échanger les ordres
-        const tempOrdre = rootItems[index].menu_order;
-        rootItems[index].menu_order = rootItems[index + 1].menu_order;
-        rootItems[index + 1].menu_order = tempOrdre;
+        const tempOrdre = rootItems[index].menuOrder;
+        rootItems[index].menuOrder = rootItems[index + 1].menuOrder;
+        rootItems[index + 1].menuOrder = tempOrdre;
         
         // Trier par ordre
-        rootItems.sort((a, b) => (a.menu_order || 999) - (b.menu_order || 999));
+        rootItems.sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
       }
     } else {
       // Déplacement dans un sous-menu
@@ -443,12 +449,12 @@ export function MenuStructureView() {
             
             if (index !== -1 && index < items[i].sous_menus.length - 1) {
               // Échanger les ordres
-              const tempOrdre = items[i].sous_menus[index].menu_order;
-              items[i].sous_menus[index].menu_order = items[i].sous_menus[index + 1].menu_order;
-              items[i].sous_menus[index + 1].menu_order = tempOrdre;
+              const tempOrdre = items[i].sous_menus[index].menuOrder;
+              items[i].sous_menus[index].menuOrder = items[i].sous_menus[index + 1].menuOrder;
+              items[i].sous_menus[index + 1].menuOrder = tempOrdre;
               
               // Trier par ordre
-              items[i].sous_menus.sort((a, b) => (a.menu_order || 999) - (b.menu_order || 999));
+              items[i].sous_menus.sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
               return true;
             }
             
@@ -465,10 +471,15 @@ export function MenuStructureView() {
     
     // Préparer les données pour le backend
     const backendData = prepareDataForBackend(item, 'reorder');
-    console.log("Données envoyées au backend (REORDER):", backendData);
+    item.menuOrder = item.menuOrder + 1; 
+    typeof item.parent === 'object' ? item.parent=item.parent.id : null;
+    console.log("Données envoyées au backend (REORDER):", item);
+    await axiosInstance.post('/groupmenu/movedown', item)
+    await axiosInstance.get('/groupmenu/getAll').then(response => {
+      setAllMenus(response.data);
+    })
     
-    // Mettre à jour l'état
-    setAllMenus(newAllMenus);
+    
   };
 
   // Fonctions pour le déplacement par drag & drop
@@ -517,24 +528,24 @@ export function MenuStructureView() {
       for (let i = 0; i < items.length; i++) {
         if (items[i].id === targetId) {
           // Réorganiser les ordres
-          const currentOrders = items.map(item => item.menu_order || 0);
-          const targetOrder = items[i].menu_order || i + 1;
+          const currentOrders = items.map(item => item.menuOrder || 0);
+          const targetOrder = items[i].menuOrder || i + 1;
           
           // Incrémenter les ordres des éléments après la cible
           for (let j = 0; j < items.length; j++) {
-            if ((items[j].menu_order || j + 1) >= targetOrder) {
-              items[j].menu_order = (items[j].menu_order || j + 1) + 1;
+            if ((items[j].menuOrder || j + 1) >= targetOrder) {
+              items[j].menuOrder = (items[j].menuOrder || j + 1) + 1;
             }
           }
           
           // Assigner le nouvel ordre à l'élément déplacé
-          itemToInsert.menu_order = targetOrder;
+          itemToInsert.menuOrder = targetOrder;
           
           // Ajouter l'élément à la liste
           items.push(itemToInsert);
           
           // Trier par ordre
-          items.sort((a, b) => (a.menu_order || 999) - (b.menu_order || 999));
+          items.sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
           return true;
         }
         
@@ -641,7 +652,7 @@ export function MenuStructureView() {
   // Composant récursif pour afficher les menus
   const MenuItems = ({ items, level = 0, parent = null }) => {
     // Trier les éléments par ordre avant de les rendre
-    const sortedItems = [...items].sort((a, b) => (a.menu_order || 999) - (b.menu_order || 999));
+    const sortedItems = [...items].sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
     
     return sortedItems.map(item => (
       <div 
@@ -675,7 +686,7 @@ export function MenuStructureView() {
           <div className="flex-grow">
             <div className="font-medium text-gray-800">
               {item.title}
-              <span className="ml-2 text-xs text-gray-500">(Ordre: {item.menu_order || 'Non défini'})</span>
+              <span className="ml-2 text-xs text-gray-500">(Ordre: {item.menuOrder || 'Non défini'})</span>
             </div>
             {item.url && <div className="text-xs text-gray-500">URL: {item.url}</div>}
             {item.createdBy && (
