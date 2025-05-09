@@ -38,6 +38,7 @@ public class GroupMenuController {
     @PostMapping("/add")
     public ResponseEntity<?> add(@RequestBody GroupMenu groupMenu ,@RequestParam(required = false) Long id_portail) {
         groupMenu.setCreePar(authenticationService.getCurrentUser().get());
+        System.out.println(groupMenu.getMenuOrder());
 
         try {
             //check if the object in the request body have parent
@@ -64,6 +65,13 @@ public class GroupMenuController {
     @GetMapping("/getById/{id}")
     public GroupMenu getById(@PathVariable Long id) {
         return groupMenuService.getGroupMenuById(id).get();
+    }
+
+    @PostMapping("/update/{id}")
+    public ResponseEntity<?> Update(@PathVariable Long id, @RequestBody GroupMenu groupMenu){
+        GroupMenu groupMenu1=groupMenuService.getGroupMenuById(id).get();
+        groupMenu1.setTitle(groupMenu.getTitle());
+
     }
 
     @JsonView(menu_portail_view.getAllGroupMenu_to_frontend.class)
