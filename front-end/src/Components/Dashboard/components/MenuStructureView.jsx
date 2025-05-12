@@ -1,84 +1,95 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect,useRef } from 'react';
 import { ChevronDown, ChevronRight, Pencil, Trash, Plus, Link, FolderOpen, ArrowUp, ArrowDown, MoveVertical } from 'lucide-react';
 import axios from 'axios';
 import api from '../axiosCustm/axiosConf';
 import { useAxiosInstance } from '../hook/useAxiosInstance';
 import { jwtDecode } from 'jwt-decode';
+import { SnackbarProvider, useSnackbar } from 'notistack';
+
 
 export function MenuStructureView() {
   const axiosInstance = useAxiosInstance();
-    // État pour les portails disponibles
-    const [portails, setPortails] = useState([
-      /*{ id: 1, name: "Portail RH" },
-      { id: 2, name: "Portail Finance" },
-      { id: 3, name: "Portail IT" }*/
-    ]);
-
-    
-
-
+  // État pour les portails disponibles
+  const [portails, setPortails] = useState([]);
+  const { enqueueSnackbar } = useSnackbar();
   // État pour le portail actif
   const [activePortal, setActivePortal] = useState(1);
-
   // État pour le mode déplacement
   const [moveMode, setMoveMode] = useState(false);
   const [itemToMove, setItemToMove] = useState(null);
   const [dragTarget, setDragTarget] = useState(null);
-
   // État pour les menus par portail
-  const [allMenus, setAllMenus] = useState({})
-  
+  const [allMenus, setAllMenus] = useState({});
+  const [showTypeSelector, setShowTypeSelector] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+  // Ajout d'une ref pour wrapper le composant scrollable
+  const containerRef = useRef(null);
+
+  // New state to track last modified item id
+  const [lastModifiedItemId, setLastModifiedItemId] = useState(null);
+
+  // Refs map for menu items
+  const itemRefs = useRef({});
+  const scrollPosition = useRef(0);
+  const [scrollToItem, setScrollToItem] = useState(false);
+
+  // État pour suivre les éléments dépliés
+  const [expandedItems, setExpandedItems] = useState({});
+
+  const [modalType, setModalType] = useState('group');
+const [editingItem, setEditingItem] = useState(null);
+const [parentItem, setParentItem] = useState(null);
+const [formData, setFormData] = useState({
+  title: '',
+  url: '',
+  active: true,
+  menuOrder: 1,
+  createdBy: ''
+});
+
+  const saveScrollPosition = () => {
+    if (containerRef.current) {
+      scrollPosition.current = containerRef.current.scrollTop;
+    }
+  };
+  useEffect(() => {
+    // Si on ne scroll pas vers un item précis, on restaure la position précédente
+    if (!lastModifiedItemId && containerRef.current) {
+      containerRef.current.scrollTop = scrollPosition.current;
+    }
+  }, [allMenus, lastModifiedItemId]);
 
   useEffect(() => {
     // Vérifier si un token existe avant de faire la requête
     const token = sessionStorage.getItem('token');
     if (!token) {
       setError('Aucun token trouvé. Veuillez vous connecter.');
-    
       return;
     }
-    
+
     // Faire la requête pour récupérer les portails
     axiosInstance.get('/Portail/getAll')
       .then(response => {
-        console.log('Données récupérées:', response.data);
         setPortails(response.data);
-       
       })
       .catch(err => {
-        console.error('Erreur lors de la récupération des portails:', err);
         setError('Impossible de récupérer les portails. Veuillez réessayer plus tard.');
-  
       });
-      axiosInstance.get('/groupmenu/getAll').then(response => {
-
-        console.log('Données :', response.data);
-        setAllMenus(response.data);
-      })
-      
+    axiosInstance.get('/groupmenu/getAll').then(response => {
+      setAllMenus(response.data);
+    });
   }, [axiosInstance]);
-
-  // États pour les modals et formulaires
-  const [showModal, setShowModal] = useState(false);
-  const [showTypeSelector, setShowTypeSelector] = useState(false);
-  const [modalType, setModalType] = useState('menu'); // 'menu' ou 'group'
-  const [editingItem, setEditingItem] = useState(null);
-  const [parentItem, setParentItem] = useState(null);
-  const [formData, setFormData] = useState({ title: '', url: '', menuOrder: 1 ,createdBy: '',parent:null, active: true}); // Données du formulaire
-  
-  // État pour suivre les éléments dépliés
-  const [expandedItems, setExpandedItems] = useState({});
 
   // Fonction pour trier les menus par ordre
   useEffect(() => {
     // Trier tous les menus et sous-menus par ordre
     const sortMenusByOrder = () => {
       const newAllMenus = JSON.parse(JSON.stringify(allMenus));
-      
+
       for (const portalId in newAllMenus) {
         // Trier les menus racine
         newAllMenus[portalId].sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
-        
+
         // Fonction récursive pour trier les sous-menus
         const sortSubmenus = (items) => {
           for (let item of items) {
@@ -88,39 +99,93 @@ export function MenuStructureView() {
             }
           }
         };
-        
+
         sortSubmenus(newAllMenus[portalId]);
       }
-      
+
       setAllMenus(newAllMenus);
     };
-    
+
     sortMenusByOrder();
   }, []);
 
+  // Expand parents of an item to ensure visibility
+  const expandParents = (itemId, menus) => {
+    const parentsToExpand = {};
+
+    const findParents = (items, targetId, parents = []) => {
+      for (const item of items) {
+        if (item.id === targetId) {
+          parents.forEach(p => {
+            parentsToExpand[p] = true;
+          });
+          return true;
+        }
+        if (item.sous_menus && item.sous_menus.length > 0) {
+          if (findParents(item.sous_menus, targetId, [...parents, item.id])) {
+            return true;
+          }
+        }
+      }
+      return false;
+    };
+
+    if (menus && menus[activePortal]) {
+      findParents(menus[activePortal], itemId);
+    }
+
+    setExpandedItems(prev => ({ ...prev, ...parentsToExpand }));
+  };
+
+  // Scroll to last modified item after menus update
+  useEffect(() => {
+    if (lastModifiedItemId && itemRefs.current[lastModifiedItemId]) {
+      expandParents(lastModifiedItemId, allMenus);
+      setTimeout(() => {
+        if (scrollToItem) {
+          const element = itemRefs.current[lastModifiedItemId];
+          if (element && element.scrollIntoView) {
+            element.scrollIntoView({ behavior: 'auto', block: 'center' });
+          }
+        } else if (containerRef.current) {
+          // Restaure la position précédente
+          containerRef.current.scrollTop = scrollPosition.current;
+        }
+      }, 100);
+    }
+  }, [allMenus, lastModifiedItemId, scrollToItem]);
+
   // Fonction pour basculer l'état déplié d'un élément
   const toggleExpand = (id) => {
+    saveScrollPosition(); // Sauvegarde la position avant d'ouvrir/fermer
+
     setExpandedItems(prev => ({
       ...prev,
       [id]: !prev[id]
     }));
+
+    // Restaure la position juste après le changement d'état
+    setTimeout(() => {
+      if (containerRef.current) {
+        containerRef.current.scrollTop = scrollPosition.current;
+      }
+    }, 0);
   };
 
   // Fonction pour afficher le sélecteur de type (menu ou groupe)
   const handleAddClick = (parent = null) => {
+    saveScrollPosition();
     if (!parent) {
-      // À la racine, on ajoute directement un groupe de menu sans sélecteur
       setModalType('group');
       setEditingItem(null);
       setParentItem(null);
-      
-      // Déterminer l'ordre suivant pour le nouveau groupe
-      const nextOrder = allMenus[activePortal].length > 0 
-        ? Math.max(...allMenus[activePortal].map(item => item.menuOrder || 0)) + 1 
+
+      const nextOrder = allMenus[activePortal].length > 0
+        ? Math.max(...allMenus[activePortal].map(item => item.menuOrder || 0)) + 1
         : 1;
-      
-      setFormData({ 
-        title: '', 
+
+      setFormData({
+        title: '',
         url: '',
         active: true,
         menuOrder: nextOrder,
@@ -128,25 +193,28 @@ export function MenuStructureView() {
       });
       setShowModal(true);
     } else {
-      // Dans un sous-menu, on affiche le sélecteur de type
       setShowTypeSelector(true);
       setParentItem(parent);
-      console.log("Parent item:", parent);
     }
+    // Restaure la position juste après ouverture du sélecteur
+    setTimeout(() => {
+      if (containerRef.current) {
+        containerRef.current.scrollTop = scrollPosition.current;
+      }
+    }, 0);
   };
 
   // Fonction pour choisir le type et ouvrir le formulaire
   const selectItemType = (type) => {
     setModalType(type);
     setEditingItem(null);
-    
-    // Déterminer l'ordre suivant pour le nouvel élément dans le parent
+
     const nextOrder = parentItem.sous_menus && parentItem.sous_menus.length > 0
       ? Math.max(...parentItem.sous_menus.map(item => item.menuOrder || 0)) + 1
       : 1;
-    
-    setFormData({ 
-      title: '', 
+
+    setFormData({
+      title: '',
       url: type === 'menu' ? '/' : '',
       active: true,
       menuOrder: nextOrder,
@@ -159,182 +227,124 @@ export function MenuStructureView() {
   // Fonction pour afficher le modal d'édition
   const handleEditItem = (item, type) => {
     setModalType(type);
-    setEditingItem(item);
-    setFormData({ 
-      title: item.title, 
-      url: item.url || '',
+    setEditingItem(true);
+    setFormData({
+      id: item.id,
+      title: item.title,
+      ...(modalType === 'menu' && item.url ? { url: item.url } : {}),
       active: item.active !== undefined ? item.active : true,
-      menuOrder: item.menuOrder || 1,
-      createdBy: jwtDecode(sessionStorage.getItem('token')).full_name
     });
     setShowModal(true);
   };
 
-  // Prépare l'objet à envoyer au backend
-  const prepareDataForBackend = (item, action) => {
-    
-    // Structure de base pour toutes les actions
-    const requestData = {
-      action: action, // 'create', 'update', 'delete', 'reorder'
-      timestamp: timestamp,
-      portalId: activePortal,
-      item: {
-        id: item.id,
-        title: item.title,
-        type: item.url ? 'menu' : 'group',
-        menuOrder: item.menuOrder || 1,
-        createdBy:jwtDecode(sessionStorage.getItem('token')).full_name
-      }
-    };
-    
-    // Ajouter des propriétés spécifiques en fonction du type
-    if (item.url) {
-      requestData.item.url = item.url;
-    } else {
-      requestData.item.active = item.active;
-      requestData.item.createdBy = jwtDecode(sessionStorage.getItem('token')).full_name;  
-    }
-    
-    // Si c'est un sous-menu, ajouter la référence au parent
-    if (parentItem && action === 'create') {
-      requestData.parentId = parentItem.id;
-    }
-    
-    return requestData;
-  };
-
   // Fonction pour sauvegarder un élément (ajout ou modification)
   const handleSaveItem = async () => {
-    // Clone des menus actuels
-    const newAllMenus = JSON.parse(JSON.stringify(allMenus));
-    
-    // Objet à sauvegarder
-    let savedItem;
-    
-    if (editingItem) {
-      // Mise à jour de l'élément existant
-      savedItem = {
-        ...editingItem,
-        ...formData
-      };
-      
-      updateMenuItemRecursive(newAllMenus[activePortal], editingItem.id, savedItem);
-      
-      // Préparer et afficher les données pour le backend
-      const backendData = prepareDataForBackend(savedItem, 'update');
-      console.log("Données envoyées au backend (UPDATE):", backendData);
-    } else {
-      // Ajout d'un nouvel élément
-      const tocken = sessionStorage.getItem('token');
-      savedItem = {
-        id: null, // Générer un nouvel ID unique
-        title: formData.title,
-        menuOrder: formData.menuOrder,
-        parent: parentItem ? {
-          id: parentItem.id,
-          type: "groupMenu",
-          active: parentItem.active,
-          menuOrder: parentItem.menuOrder,
-          title: parentItem.title,
-          role: parentItem.role,
-          sous_menus: []
-        }: null,
-        role:[],
-        actif: formData.active ,
-        type: modalType === 'menu' ? "menu" : "groupMenu",
-        ...(modalType === 'menu' ? { url: formData.url } : {sous_menus: [] })
-      };
-      
-       
-      
-      if(savedItem.parent === null){
-        await axiosInstance.post(`/groupmenu/add?id_portail=${activePortal}`, savedItem).then(response => {
-          console.log('Réponse du backend:', response.data);
-        })
-      }else{
-        await axiosInstance.post(`/groupmenu/add`, savedItem).then(response => {
-          console.log('Réponse du backend:', response.data);
-        }).catch(error => {
-          console.error('Erreur lors de l\'ajout du sous-menu:', error);
-        })
+    saveScrollPosition();
+    try {
+      const newAllMenus = JSON.parse(JSON.stringify(allMenus));
+      let savedItem;
+  
+      if (editingItem) {
+        savedItem = { ...formData };
+        await axiosInstance.post(`/groupmenu/update/${formData.id}`, savedItem);
+        enqueueSnackbar('La modification a bien été réalisée', { variant: 'success' });
+        await axiosInstance.get('/groupmenu/getAll').then(response => {
+          setAllMenus(response.data);
+          setLastModifiedItemId(formData.id);
+        });
+      } else {
+        savedItem = {
+          id: null,
+          title: formData.title,
+          menuOrder: formData.menuOrder,
+          ...(modalType === 'menu' ? {
+            groupeMenu: {
+              type: "groupMenu",
+              id: parentItem.id,
+              actif: true,
+              menuOrder: parentItem.menuOrder,
+              title: parentItem.title,
+              parent: parentItem.parent ? parentItem.parent.id : null,
+              role: parentItem.role,
+              sous_menus: []
+            },
+            portails: [
+              ...(savedItem?.portails || []),
+              {
+                id: activePortal,
+                nom: portails.find(portail => portail.id === activePortal)?.name,
+                date_creation: portails.find(portail => portail.id === activePortal)?.date_creation,
+                role: portails.find(portail => portail.id === activePortal)?.role,
+                groupeMenu: []
+              }
+            ]
+          } : {
+            parent: parentItem ? {
+              id: parentItem.id,
+              type: "groupMenu",
+              actif: parentItem.active,
+              menuOrder: parentItem.menuOrder,
+              title: parentItem.title,
+              role: parentItem.role,
+              sous_menus: []
+            } : null,
+          }),
+          role: [],
+          actif: formData.active,
+          type: modalType === 'menu' ? "menu" : "groupMenu",
+          ...(modalType === 'menu' ? { url: formData.url } : { sous_menus: [] })
+        };
+  
+        if (modalType === 'menu') {
+          await axiosInstance.post('/menu/add', savedItem).then(response => {
+            enqueueSnackbar("le menu est bien ajouté", { variant: 'success' });
+          });
+        } else if (modalType === 'group' && savedItem.parent === null) {
+          await axiosInstance.post(`/groupmenu/add?id_portail=${activePortal}`, savedItem).then(response => {
+            enqueueSnackbar("le groupe de menu est bien ajouté", { variant: 'success' });
+          });
+        } else if (modalType === 'group' && savedItem.parent !== null) {
+          await axiosInstance.post(`/groupmenu/add`, savedItem).then(response => {
+            enqueueSnackbar("le groupe de menu est bien ajouté", { variant: 'success' });
+          });
+        }
+        await axiosInstance.get('/groupmenu/getAll').then(response => {
+          setAllMenus(response.data);
+          
+        
+        });
       }
-      await axiosInstance.get('/groupmenu/getAll').then(response => {
-        setAllMenus(response.data);
-      })
+    } catch (error) {
+      enqueueSnackbar("Erreur lors de l'enregistrement", { variant: 'error' });
+      console.error("Erreur lors de l'enregistrement:", error);
+    } finally {
+      setShowModal(false);
     }
-    
-    // Fermer le modal
-    setShowModal(false);
-    
-    // Log pour afficher le nouvel état des menus
-    console.log("Nouveaux menus:", newAllMenus);
   };
-  
-  
-  
+
   // Fonction pour déplacer un élément vers le haut
   const moveItemUp = async (item, parentItems = null) => {
-    const newAllMenus = JSON.parse(JSON.stringify(allMenus));
-    
-    if (!parentItems) {
-      // Déplacement à la racine
-      const rootItems = newAllMenus[activePortal];
-      const index = rootItems.findIndex(i => i.id === item.id);
-      
-      if (index > 0) {
-        // Échanger les ordres
-        const tempOrdre = rootItems[index].menuOrder;
-        rootItems[index].menuOrder = rootItems[index - 1].menuOrder;
-        rootItems[index - 1].menuOrder = tempOrdre;
-        
-        // Trier par ordre
-        rootItems.sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
-      }
-    } else {
-      // Déplacement dans un sous-menu
-      const moveItemUpRecursive = (items) => {
-        for (let i = 0; i < items.length; i++) {
-          if (items[i].sous_menus) {
-            const index = items[i].sous_menus.findIndex(sub => sub.id === item.id);
-            
-            if (index > 0) {
-              // Échanger les ordres
-              const tempOrdre = items[i].sous_menus[index].menuOrder;
-              items[i].sous_menus[index].menuOrder = items[i].sous_menus[index - 1].menuOrder;
-              items[i].sous_menus[index - 1].menuOrder = tempOrdre;
-              
-              // Trier par ordre
-              items[i].sous_menus.sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
-              return true;
-            }
-            
-            if (moveItemUpRecursive(items[i].sous_menus)) {
-              return true;
-            }
-          }
-        }
-        return false;
-      };
-      
-      moveItemUpRecursive(newAllMenus[activePortal]);
-    }
-    
+    saveScrollPosition();
+
     // Préparer les données pour le backend
-    const backendData = prepareDataForBackend(item, 'reorder');
     item.menuOrder = item.menuOrder - 1; // Ajuster l'ordre pour le backend
-    typeof item.parent === 'object' ? item.parent=item.parent.id : null;
+    typeof item.parent === 'object' ? item.parent = item.parent.id : null;
+    item.parent == undefined ? item.parent = parentItems?.id : null;
     console.log("Données envoyées au backend (REORDER):", item);
+
     await axiosInstance.post('/groupmenu/moveup', item);
     await axiosInstance.get('/groupmenu/getAll').then(response => {
       setAllMenus(response.data);
-    })
-    
-    
+      setLastModifiedItemId(item.id);
+      setScrollToItem(false);
 
+    });
+   
   };
   
   // Fonction pour déplacer un élément vers le bas
-  const moveItemDown = async (item, parentItems = null) => {
+  const moveItemDown = async (item, parentItems) => {
+    saveScrollPosition();
     const newAllMenus = JSON.parse(JSON.stringify(allMenus));
     
     if (!parentItems) {
@@ -351,43 +361,20 @@ export function MenuStructureView() {
         // Trier par ordre
         rootItems.sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
       }
-    } else {
-      // Déplacement dans un sous-menu
-      const moveItemDownRecursive = (items) => {
-        for (let i = 0; i < items.length; i++) {
-          if (items[i].sous_menus) {
-            const index = items[i].sous_menus.findIndex(sub => sub.id === item.id);
-            
-            if (index !== -1 && index < items[i].sous_menus.length - 1) {
-              // Échanger les ordres
-              const tempOrdre = items[i].sous_menus[index].menuOrder;
-              items[i].sous_menus[index].menuOrder = items[i].sous_menus[index + 1].menuOrder;
-              items[i].sous_menus[index + 1].menuOrder = tempOrdre;
-              
-              // Trier par ordre
-              items[i].sous_menus.sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
-              return true;
-            }
-            
-            if (moveItemDownRecursive(items[i].sous_menus)) {
-              return true;
-            }
-          }
-        }
-        return false;
-      };
-      
-      moveItemDownRecursive(newAllMenus[activePortal]);
     }
+
     
-    // Préparer les données pour le backend
-    const backendData = prepareDataForBackend(item, 'reorder');
     item.menuOrder = item.menuOrder + 1; 
     typeof item.parent === 'object' ? item.parent=item.parent.id : null;
+    if(parentItems){
+          item.parent == undefined ? item.parent = parentItems.id : null;
+    }
     console.log("Données envoyées au backend (REORDER):", item);
     await axiosInstance.post('/groupmenu/movedown', item)
     await axiosInstance.get('/groupmenu/getAll').then(response => {
       setAllMenus(response.data);
+      setLastModifiedItemId(item.id);
+      setScrollToItem(false);
     })
     
     
@@ -528,8 +515,7 @@ export function MenuStructureView() {
     
     if (itemToDelete) {
       // Préparer et afficher les données pour le backend
-      const backendData = prepareDataForBackend(itemToDelete, 'delete');
-      console.log("Données envoyées au backend (DELETE):", backendData);
+      console.log("Données envoyées au backend (DELETE):", itemToDelete);
     }
     
     setAllMenus(newAllMenus);
@@ -568,6 +554,7 @@ export function MenuStructureView() {
     return sortedItems.map(item => (
       <div 
         key={item.id} 
+        ref={el => { itemRefs.current[item.id] = el; }} // <-- AJOUTE CETTE LIGNE
         className={`w-full relative ${
           dragTarget && dragTarget.id === item.id ? 'bg-blue-100 border border-blue-400' : ''
         }`}
@@ -609,14 +596,14 @@ export function MenuStructureView() {
           
           <div className="flex items-center space-x-2">
             <button 
-              onClick={() => moveItemUp(item, parent?.sous_menus)}
+              onClick={() => moveItemUp(item, parent)}
               className="p-1 text-blue-500 hover:bg-blue-100 rounded"
               title="Déplacer vers le haut"
             >
               <ArrowUp size={16} />
             </button>
             <button 
-              onClick={() => moveItemDown(item, parent?.sous_menus)}
+              onClick={() => moveItemDown(item, parent)}
               className="p-1 text-blue-500 hover:bg-blue-100 rounded"
               title="Déplacer vers le bas"
             >
@@ -712,7 +699,9 @@ export function MenuStructureView() {
         </div>
       )}
       {/* Corps avec la liste des menus */}
-      <div className="w-full">
+      <div className="w-full"
+      ref={containerRef}
+        style={{ maxHeight: '70vh', overflowY: 'auto' }}> 
         {allMenus[activePortal] && allMenus[activePortal].length > 0 ? (
           <MenuItems items={allMenus[activePortal]} />
         ) : (
@@ -832,6 +821,15 @@ export function MenuStructureView() {
           </div>
         </div>
       )}
+      
+      
     </div>
+  );
+}
+export default function MenuStructureViewWithSnackbar() {
+  return (
+    <SnackbarProvider maxSnack={3}>
+      <MenuStructureView />
+    </SnackbarProvider>
   );
 }
