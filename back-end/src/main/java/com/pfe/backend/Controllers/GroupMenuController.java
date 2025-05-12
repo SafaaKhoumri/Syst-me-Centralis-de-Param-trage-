@@ -12,15 +12,13 @@ import com.pfe.backend.Service.UtilisateurService;
 //import com.pfe.backend.auth.AuthenticationService;
 import com.pfe.backend.auth.AuthenticationService;
 import com.pfe.backend.views.menu_portail_view;
+import org.apache.catalina.mapper.Mapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import javax.swing.text.html.parser.Entity;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Stream;
 
 @RestController
@@ -68,10 +66,25 @@ public class GroupMenuController {
     }
 
     @PostMapping("/update/{id}")
-    public ResponseEntity<?> Update(@PathVariable Long id, @RequestBody GroupMenu groupMenu){
-        GroupMenu groupMenu1=groupMenuService.getGroupMenuById(id).get();
-        groupMenu1.setTitle(groupMenu.getTitle());
+    public ResponseEntity<?> Update(@PathVariable Long id, @RequestBody Object groupMenu){
+        ObjectMapper mapper = new ObjectMapper();
+        Map<String, Object> menuMap = mapper.convertValue(groupMenu, new TypeReference<Map<String, Object>>() {});
 
+//        System.out.println("titre d'element a modifier est : "+menuMap.get("title"));
+//        System.out.println("id d'element a modifier est : "+id);
+        if(!menuMap.containsKey("url")){
+            GroupMenu groupMenu1=groupMenuService.getGroupMenuById(id).get();
+            groupMenu1.setTitle(String.valueOf(menuMap.get("title")));
+            groupMenu1.setActif(Boolean.valueOf(String.valueOf(menuMap.get("active"))));
+            groupMenuService.addGroupMenu(groupMenu1);
+        }else{
+            Menu menu1=menuService.getMenuById(id);
+            menu1.setTitle(String.valueOf(menuMap.get("title")));
+            menu1.setUrl(String.valueOf(menuMap.get("url")));
+            menuService.add(menu1);
+        }
+
+        return ResponseEntity.ok("ok");
     }
 
     @JsonView(menu_portail_view.getAllGroupMenu_to_frontend.class)
@@ -139,6 +152,18 @@ public class GroupMenuController {
                     groupMenuService.addGroupMenu(groupMenu1);
                     groupMenuService.addGroupMenu(previous);
 
+                }catch (NoSuchElementException e){
+                    try{
+                    List<Menu> Groupemenu2=menuService.findByGroupMenuId(((Number) menuMap.get("parent")).longValue());
+                    Menu previousmenu=Groupemenu2.stream().filter(p->p.getMenuOrder()==tmp-1).findFirst().get();
+                    changeOrder=groupMenu1.getMenuOrder();
+                    groupMenu1.setMenuOrder(previousmenu.getMenuOrder());
+                    previousmenu.setMenuOrder(changeOrder);
+                    groupMenuService.addGroupMenu(groupMenu1);
+                    menuService.add(previousmenu);}
+                    catch (Exception e1){
+                        System.out.println(e1.getMessage());
+                    }
                 }catch (Exception e){
                     System.out.println(e.getMessage());
                 }
@@ -158,17 +183,29 @@ public class GroupMenuController {
                 }
             }}
         else{
+            List<Menu> menuList=menuService.findByGroupMenuId(((Number) menuMap.get("parent")).longValue());
             Menu menu1=menuService.getMenuById(((Number) menuMap.get("id")).longValue());
             tmp=menu1.getMenuOrder();
             try {
-                Menu previousOrder = menuService.getMenuByMenu_order(tmp - 1);
+                Menu previousOrder = menuList.stream().filter(p->p.getMenuOrder()==tmp - 1).findFirst().get();
                 changeOrder=menu1.getMenuOrder();
                 menu1.setMenuOrder(previousOrder.getMenuOrder());
                 previousOrder.setMenuOrder(changeOrder);
                 menuService.add(previousOrder);
                 menuService.add(menu1);
-            }catch (Exception e){
-                System.out.println("tu ne peux pas deplacer ce menu en bas");
+            }catch (NoSuchElementException e){
+                try {
+                    List<GroupMenu> grpmenus=groupMenuService.getGroupMenuByParentId(((Number) menuMap.get("parent")).longValue());
+                    GroupMenu previousmenu=grpmenus.stream().filter(p->p.getMenuOrder()==tmp-1).findFirst().get();
+                    changeOrder=menu1.getMenuOrder();
+                    menu1.setMenuOrder(previousmenu.getMenuOrder());
+                    previousmenu.setMenuOrder(changeOrder);
+                    groupMenuService.addGroupMenu(previousmenu);
+                    menuService.add(menu1);
+                }catch (Exception e1){
+                    System.out.println(e1);
+                }
+
             }
         }
         return ResponseEntity.ok("ok");
@@ -196,36 +233,61 @@ public class GroupMenuController {
                     groupMenuService.addGroupMenu(groupMenu1);
                     groupMenuService.addGroupMenu(next);
 
+                }catch (NoSuchElementException e){
+                    try{
+                        List<Menu> Groupemenu2=menuService.findByGroupMenuId(((Number) menuMap.get("parent")).longValue());
+                        Menu nextmenu=Groupemenu2.stream().filter(p->p.getMenuOrder()==tmp+1).findFirst().get();
+                        changeOrder=groupMenu1.getMenuOrder();
+                        groupMenu1.setMenuOrder(nextmenu.getMenuOrder());
+                        nextmenu.setMenuOrder(changeOrder);
+                        groupMenuService.addGroupMenu(groupMenu1);
+                        menuService.add(nextmenu);}
+                    catch (Exception e1){
+                        System.out.println(e1.getMessage());
+                    }
                 }catch (Exception e){
                     System.out.println(e.getMessage());
                 }
-            }else if(!menuMap.containsKey("parent")) {
+            }
+            else if(!menuMap.containsKey("parent")) {
                 List<GroupMenu> groupMenu = groupMenuService.getAllGroupMenu().stream().filter(g->g.getParent()==null).toList();
                 GroupMenu groupMenuTarget=groupMenu.stream().filter(g->g.getId()==((Number) menuMap.get("id")).longValue()).findFirst().get();
                 tmp = groupMenuTarget.getMenuOrder();
                 try {
-                    GroupMenu previousOrder = groupMenu.stream().filter(g->g.getMenuOrder()==tmp + 1).findFirst().get();
+                    GroupMenu next = groupMenu.stream().filter(g->g.getMenuOrder()==tmp + 1).findFirst().get();
                     changeOrder = groupMenuTarget.getMenuOrder();
-                    groupMenuTarget.setMenuOrder(previousOrder.getMenuOrder());
-                    previousOrder.setMenuOrder(changeOrder);
-                    groupMenuService.addGroupMenu(previousOrder);
+                    groupMenuTarget.setMenuOrder(next.getMenuOrder());
+                    next.setMenuOrder(changeOrder);
+                    groupMenuService.addGroupMenu(next);
                     groupMenuService.addGroupMenu(groupMenuTarget);
                 } catch (Exception e) {
                     System.out.println(e.getMessage());
                 }
             }}
         else{
+            List<Menu> menuList=menuService.findByGroupMenuId(((Number) menuMap.get("parent")).longValue());
             Menu menu1=menuService.getMenuById(((Number) menuMap.get("id")).longValue());
             tmp=menu1.getMenuOrder();
             try {
-                Menu previousOrder = menuService.getMenuByMenu_order(tmp + 1);
+                Menu nextOrder = menuList.stream().filter(p->p.getMenuOrder()==tmp + 1).findFirst().get();
                 changeOrder=menu1.getMenuOrder();
-                menu1.setMenuOrder(previousOrder.getMenuOrder());
-                previousOrder.setMenuOrder(changeOrder);
-                menuService.add(previousOrder);
+                menu1.setMenuOrder(nextOrder.getMenuOrder());
+                nextOrder.setMenuOrder(changeOrder);
+                menuService.add(nextOrder);
                 menuService.add(menu1);
-            }catch (Exception e){
-                System.out.println("tu ne peux pas deplacer ce menu en haut");
+            }catch (NoSuchElementException e){
+                try {
+                    List<GroupMenu> grpmenus=groupMenuService.getGroupMenuByParentId(((Number) menuMap.get("parent")).longValue());
+                    GroupMenu nextGroupmenu=grpmenus.stream().filter(p->p.getMenuOrder()==tmp+1).findFirst().get();
+                    changeOrder=menu1.getMenuOrder();
+                    menu1.setMenuOrder(nextGroupmenu.getMenuOrder());
+                    nextGroupmenu.setMenuOrder(changeOrder);
+                    groupMenuService.addGroupMenu(nextGroupmenu);
+                    menuService.add(menu1);
+                }catch (Exception e1){
+                    System.out.println(e1);
+                }
+
             }
         }
         return ResponseEntity.ok("ok");

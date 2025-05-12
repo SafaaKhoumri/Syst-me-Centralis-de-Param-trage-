@@ -26,4 +26,7 @@ public class MenuService {
     public Menu getMenuByMenu_order(int order){
         return menuRepository.findByMenuOrder(order);
     }
+    public List<Menu> findByGroupMenuId(Long id){
+        return menuRepository.findByGroupeMenuId(id);
+    }
 }

@@ -31,7 +31,8 @@ public class Modification {
     private Menu menus;
 
     @JsonView(menu_portail_view.AllModification.class)
-    @OneToMany
+    @ManyToMany
+
     private List<Portail> portails=new ArrayList<>();
 
     @JsonView(menu_portail_view.AllModification.class)
