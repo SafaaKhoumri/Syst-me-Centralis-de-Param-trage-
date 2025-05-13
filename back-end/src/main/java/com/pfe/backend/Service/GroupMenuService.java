@@ -31,4 +31,11 @@ public class GroupMenuService {
     public List<GroupMenu> getGroupMenuByParentId(Long id){
         return groupMenuRepo.findByParentId(id);
     }
+    public GroupMenu deleteGroupMenuById(Long id) {
+        GroupMenu groupMenu = groupMenuRepo.findById(id).orElse(null);
+        if (groupMenu != null) {
+            groupMenuRepo.delete(groupMenu);
+        }
+        return groupMenu;
+    }
 }

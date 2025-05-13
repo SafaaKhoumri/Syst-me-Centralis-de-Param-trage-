@@ -292,4 +292,62 @@ public class GroupMenuController {
         }
         return ResponseEntity.ok("ok");
     }
+
+    @PostMapping("/moveToParent")
+    public ResponseEntity<?> moveToParent(@RequestBody Object menu){
+        Map<String,Integer> map=Map.copyOf((Map<String, Integer>) menu);
+        AbstractMenu groupMenu;
+        GroupMenu parent=groupMenuService.getGroupMenuById(map.get("newParentId").longValue()).get();
+
+        try {
+             groupMenu = groupMenuService.getGroupMenuById(map.get("itemId").longValue()).get();
+
+        }catch (NoSuchElementException e){
+            try{
+                groupMenu=menuService.getMenuById(map.get("itemId").longValue());
+            }catch (Exception e1){
+                System.out.println(e1.getMessage());
+                return ResponseEntity.badRequest().body("l'element n'existe pas");
+            }
+
+        }
+        if(groupMenu instanceof GroupMenu){
+            GroupMenu groupMenu1=(GroupMenu) groupMenu;
+            if(groupMenu1.getParent()!=null){
+                GroupMenu parent1=groupMenuService.getGroupMenuById(groupMenu1.getParent().getId()).get();
+                System.out.println("range : "+parent1.getSous_menus().indexOf(groupMenu1)+ "whole range : "+parent1.getSous_menus().size());
+                if(!parent1.getSous_menus().isEmpty()){
+                    for(int i=parent1.getSous_menus().indexOf(groupMenu1);i<parent1.getSous_menus().size();i++){
+                        parent1.getSous_menus().get(i).setMenuOrder(parent1.getSous_menus().get(i).getMenuOrder()-1);
+                    }
+                    parent1.getSous_menus().remove(groupMenu1);
+                    groupMenuService.addGroupMenu(parent1);
+                }
+
+
+            }
+            groupMenu1.setParent(groupMenuService.getGroupMenuById(map.get("newParentId").longValue()).get());
+            groupMenu1.setMenuOrder(parent.getSous_menus().size()+1);
+            groupMenuService.addGroupMenu(groupMenu1);
+            parent.getSous_menus().add(groupMenu1);
+            groupMenuService.addGroupMenu(parent);
+        }else {
+            Menu menu1 = (Menu) groupMenu;
+            GroupMenu parent1 = groupMenuService.getGroupMenuById(menu1.getGroupeMenu().getId()).get();
+
+            if(!parent1.getSous_menus().isEmpty()){
+                for(int i=parent1.getSous_menus().indexOf(menu1);i<parent1.getSous_menus().size();i++){
+                    parent1.getSous_menus().get(i).setMenuOrder(parent1.getSous_menus().get(i).getMenuOrder()-1);
+                }
+                parent1.getSous_menus().remove(menu1);
+                groupMenuService.addGroupMenu(parent1);
+            }
+            menu1.setGroupeMenu(groupMenuService.getGroupMenuById(map.get("newParentId").longValue()).get());
+            menu1.setMenuOrder(parent.getSous_menus().size()+1);
+            menuService.add(menu1);
+            parent.getSous_menus().add(menu1);
+            groupMenuService.addGroupMenu(parent);
+        }
+        return ResponseEntity.ok("ok");
+    }
 }
