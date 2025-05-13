@@ -1,7 +1,5 @@
 import { useState, useEffect,useRef } from 'react';
 import { ChevronDown, ChevronRight, Pencil, Trash, Plus, Link, FolderOpen, ArrowUp, ArrowDown, MoveVertical } from 'lucide-react';
-import axios from 'axios';
-import api from '../axiosCustm/axiosConf';
 import { useAxiosInstance } from '../hook/useAxiosInstance';
 import { jwtDecode } from 'jwt-decode';
 import { SnackbarProvider, useSnackbar } from 'notistack';
@@ -14,10 +12,6 @@ export function MenuStructureView() {
   const { enqueueSnackbar } = useSnackbar();
   // État pour le portail actif
   const [activePortal, setActivePortal] = useState(1);
-  // État pour le mode déplacement
-  const [moveMode, setMoveMode] = useState(false);
-  const [itemToMove, setItemToMove] = useState(null);
-  const [dragTarget, setDragTarget] = useState(null);
   // État pour les menus par portail
   const [allMenus, setAllMenus] = useState({});
   const [showTypeSelector, setShowTypeSelector] = useState(false);
@@ -47,6 +41,10 @@ const [formData, setFormData] = useState({
   createdBy: ''
 });
 
+  // Ajout des états pour le drag and drop de groupe à groupe
+  const [draggedItem, setDraggedItem] = useState(null);
+  const [dropTarget, setDropTarget] = useState(null);
+
   const saveScrollPosition = () => {
     if (containerRef.current) {
       scrollPosition.current = containerRef.current.scrollTop;
@@ -58,6 +56,10 @@ const [formData, setFormData] = useState({
       containerRef.current.scrollTop = scrollPosition.current;
     }
   }, [allMenus, lastModifiedItemId]);
+
+  useEffect(()=>{
+    console.log("allMenus : ",allMenus)
+  },[allMenus])
 
   useEffect(() => {
     // Vérifier si un token existe avant de faire la requête
@@ -77,6 +79,7 @@ const [formData, setFormData] = useState({
       });
     axiosInstance.get('/groupmenu/getAll').then(response => {
       setAllMenus(response.data);
+    
     });
   }, [axiosInstance]);
 
@@ -231,7 +234,7 @@ const [formData, setFormData] = useState({
     setFormData({
       id: item.id,
       title: item.title,
-      ...(modalType === 'menu' && item.url ? { url: item.url } : {}),
+      ...(type === 'menu' && item.url ? { url: item.url } : {}),
       active: item.active !== undefined ? item.active : true,
     });
     setShowModal(true);
@@ -241,7 +244,6 @@ const [formData, setFormData] = useState({
   const handleSaveItem = async () => {
     saveScrollPosition();
     try {
-      const newAllMenus = JSON.parse(JSON.stringify(allMenus));
       let savedItem;
   
       if (editingItem) {
@@ -309,9 +311,9 @@ const [formData, setFormData] = useState({
           });
         }
         await axiosInstance.get('/groupmenu/getAll').then(response => {
-          setAllMenus(response.data);
-          
-        
+          setAllMenus(
+            response.data
+            )
         });
       }
     } catch (error) {
@@ -334,10 +336,11 @@ const [formData, setFormData] = useState({
 
     await axiosInstance.post('/groupmenu/moveup', item);
     await axiosInstance.get('/groupmenu/getAll').then(response => {
-      setAllMenus(response.data);
+      setAllMenus(
+        response.data
+        )
       setLastModifiedItemId(item.id);
       setScrollToItem(false);
-
     });
    
   };
@@ -372,115 +375,14 @@ const [formData, setFormData] = useState({
     console.log("Données envoyées au backend (REORDER):", item);
     await axiosInstance.post('/groupmenu/movedown', item)
     await axiosInstance.get('/groupmenu/getAll').then(response => {
-      setAllMenus(response.data);
+      setAllMenus(
+        response.data
+        )
       setLastModifiedItemId(item.id);
       setScrollToItem(false);
     })
     
     
-  };
-
-  // Fonctions pour le déplacement par drag & drop
-  const startMoveItem = (item) => {
-    setMoveMode(true);
-    setItemToMove(item);
-  };
-  
-  const handleDragOver = (e, targetItem) => {
-    e.preventDefault();
-    setDragTarget(targetItem);
-  };
-  
-  const handleDrop = (targetItem, targetParent) => {
-    if (!itemToMove || itemToMove.id === targetItem.id) {
-      setMoveMode(false);
-      setItemToMove(null);
-      setDragTarget(null);
-      return;
-    }
-    
-    // Clone des menus actuels
-    const newAllMenus = JSON.parse(JSON.stringify(allMenus));
-    
-    // Fonction pour trouver et supprimer l'élément à déplacer
-    const findAndRemoveItem = (items, sourceId, parentArr = null) => {
-      for (let i = 0; i < items.length; i++) {
-        if (items[i].id === sourceId) {
-          const item = items[i];
-          if (parentArr) {
-            items.splice(i, 1);
-          }
-          return item;
-        }
-        
-        if (items[i].sous_menus) {
-          const found = findAndRemoveItem(items[i].sous_menus, sourceId, items[i].sous_menus);
-          if (found) return found;
-        }
-      }
-      return null;
-    };
-    
-    // Fonction pour insérer l'élément à la nouvelle position
-    const insertItemNearTarget = (items, targetId, itemToInsert) => {
-      for (let i = 0; i < items.length; i++) {
-        if (items[i].id === targetId) {
-          // Réorganiser les ordres
-          const currentOrders = items.map(item => item.menuOrder || 0);
-          const targetOrder = items[i].menuOrder || i + 1;
-          
-          // Incrémenter les ordres des éléments après la cible
-          for (let j = 0; j < items.length; j++) {
-            if ((items[j].menuOrder || j + 1) >= targetOrder) {
-              items[j].menuOrder = (items[j].menuOrder || j + 1) + 1;
-            }
-          }
-          
-          // Assigner le nouvel ordre à l'élément déplacé
-          itemToInsert.menuOrder = targetOrder;
-          
-          // Ajouter l'élément à la liste
-          items.push(itemToInsert);
-          
-          // Trier par ordre
-          items.sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
-          return true;
-        }
-        
-        if (items[i].sous_menus) {
-          if (insertItemNearTarget(items[i].sous_menus, targetId, itemToInsert)) {
-            return true;
-          }
-        }
-      }
-      return false;
-    };
-    
-    // Trouver et supprimer l'élément à déplacer
-    const itemToInsert = findAndRemoveItem(newAllMenus[activePortal], itemToMove.id, true);
-    
-    if (itemToInsert) {
-      // Insérer l'élément à la nouvelle position
-      insertItemNearTarget(newAllMenus[activePortal], targetItem.id, itemToInsert);
-      
-      // Préparer les données pour le backend
-      const backendData = {
-        action: 'move',
-        timestamp: new Date().toISOString(),
-        portalId: activePortal,
-        item: itemToInsert,
-        targetId: targetItem.id
-      };
-      console.log("Données envoyées au backend (MOVE):", backendData);
-      
-      // Mettre à jour l'état
-      setAllMenus(newAllMenus);
-    }
-    
-    // Réinitialiser l'état du mode déplacement
-    setMoveMode(false);
-    setItemToMove(null);
-    setDragTarget(null);
   };
 
   // Fonction pour supprimer un élément
@@ -546,41 +448,123 @@ const [formData, setFormData] = useState({
     return false;
   };
 
+  // Nouvelle fonction pour déplacer un item dans un autre groupe
+  const moveItemToGroup = async (item, newParent) => {
+    saveScrollPosition();
+    console.log("moveItemToGroup - item:", item, "newParent:", newParent);
+    if (!item || !newParent || item.id === newParent.id) return;
+    // Empêcher de déplacer sur soi-même ou ses enfants
+    const isDescendant = (parent, childId) => {
+      if (!parent.sous_menus) return false;
+      for (const sub of parent.sous_menus) {
+        if (sub.id === childId) return true;
+        if (isDescendant(sub, childId)) return true;
+      }
+      return false;
+    };
+    // On bloque seulement si isDescendant(item, newParent.id) === true OU item.id === newParent.id
+    if (isDescendant(item, newParent.id) || item.id === newParent.id) return;
+
+    try {
+      // Appel API pour déplacer l'élément
+      await axiosInstance.post('/groupmenu/moveToParent', {
+        itemId: item.id,
+        newParentId: newParent.id
+      });
+      // Rafraîchir la structure des menus
+      axiosInstance.get('/groupmenu/getAll').then(response => {
+        setAllMenus(response.data)
+      });
+      enqueueSnackbar('Déplacement effectué avec succès', { variant: 'success' });
+    } catch (error) {
+      enqueueSnackbar("Erreur lors du déplacement", { variant: 'error' });
+    } finally {
+      setDraggedItem(null);
+      setDropTarget(null);
+    }
+  };
+
+
+
   // Composant récursif pour afficher les menus
   const MenuItems = ({ items, level = 0, parent = null }) => {
-    // Trier les éléments par ordre avant de les rendre
     const sortedItems = [...items].sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
-    
     return sortedItems.map(item => (
-      <div 
-        key={item.id} 
-        ref={el => { itemRefs.current[item.id] = el; }} // <-- AJOUTE CETTE LIGNE
-        className={`w-full relative ${
-          dragTarget && dragTarget.id === item.id ? 'bg-blue-100 border border-blue-400' : ''
-        }`}
-        draggable={moveMode}
-        onDragOver={(e) => handleDragOver(e, item)}
-        onDrop={() => handleDrop(item, parent)}
+      <div
+        key={item.id}
+        className="w-full relative"
       >
-        <div 
-          className={`w-full flex items-center py-3 px-2 border-b border-gray-100 ${
-            level === 0 ? 'bg-gray-50' : ''
-          } ${
-            itemToMove && itemToMove.id === item.id ? 'bg-green-100' : ''
+        <div
+          ref={el => { itemRefs.current[item.id] = el; }}
+          className={`w-full flex items-center py-3 px-2 border-b border-gray-100 ${level === 0 ? 'bg-gray-50' : ''} ${
+            dropTarget && dropTarget.id === item.id ? 'bg-blue-100 border border-blue-400' : ''
           }`}
           style={{ paddingLeft: `${(level * 20) + 8}px` }}
         >
+          {/* Zone de drag dédiée */}
+          <div
+            draggable
+            onDragStart={e => {
+              e.stopPropagation();
+              // Fix universel pour le drag sur tous les navigateurs :
+              e.dataTransfer.setData('text/plain', item.id); // <-- AJOUT OBLIGATOIRE
+              saveScrollPosition();
+              setDraggedItem(item);
+              setDropTarget(null);
+              console.log("Drag start item:", item);
+              setTimeout(() => {
+                if (scrollToItem) {
+                  const element = itemRefs.current[lastModifiedItemId];
+                  if (element && element.scrollIntoView) {
+                    element.scrollIntoView({ behavior: 'auto', block: 'center' });
+                  }
+                } else if (containerRef.current) {
+                  // Restaure la position précédente
+                  containerRef.current.scrollTop = scrollPosition.current;
+                }
+              }, 100);
+            }}
+            onDragOver={e => {
+              if (item.sous_menus) {
+                e.preventDefault();
+                setDropTarget(item);
+              }
+              const container = containerRef.current;
+              const { clientY } = e;
+              const { top, bottom } = container.getBoundingClientRect();
+              const scrollZone = 40;
+              if (clientY - top < scrollZone) {
+                container.scrollTop -= 10;
+              } else if (bottom - clientY < scrollZone) {
+                container.scrollTop += 10;
+              }
+            }}
+            onDragLeave={() => setDropTarget(null)}
+            onDrop={e => {
+              e.preventDefault();
+              if (draggedItem && item.sous_menus) {
+                moveItemToGroup(draggedItem, item);
+              }
+              setDropTarget(null);
+            }}
+            className="cursor-move mr-2 flex items-center select-none"
+            title="Déplacer"
+            tabIndex={-1}
+            style={{ minWidth: 32, minHeight: 32, justifyContent: 'center' }}
+          >
+            <MoveVertical size={18} />
+          </div>
           {item.sous_menus ? (
-            <button 
-              onClick={() => toggleExpand(item.id)}
+            <button
+              onClick={e => { e.stopPropagation(); toggleExpand(item.id); }}
               className="mr-2 text-gray-500"
+              tabIndex={-1}
             >
               {expandedItems[item.id] ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
             </button>
           ) : (
             <Link size={18} className="mr-2 text-gray-500" />
           )}
-          
           <div className="flex-grow">
             <div className="font-medium text-gray-800">
               {item.title}
@@ -589,57 +573,56 @@ const [formData, setFormData] = useState({
             {item.url && <div className="text-xs text-gray-500">URL: {item.url}</div>}
             {item.createdBy && (
               <div className="text-xs text-gray-500">
-                Créé par: {item.createdBy} {item.active && <span className="text-green-600">| Actif</span>}
+                Créé par: {typeof item.createdBy === 'object'
+                  ? (item.createdBy.full_name || item.createdBy.nom || JSON.stringify(item.createdBy))
+                  : item.createdBy}
+                {item.active && <span className="text-green-600">| Actif</span>}
               </div>
             )}
           </div>
-          
           <div className="flex items-center space-x-2">
-            <button 
-              onClick={() => moveItemUp(item, parent)}
+            <button
+              onClick={e => { e.stopPropagation(); moveItemUp(item, parent); }}
               className="p-1 text-blue-500 hover:bg-blue-100 rounded"
               title="Déplacer vers le haut"
+              tabIndex={-1}
             >
               <ArrowUp size={16} />
             </button>
-            <button 
-              onClick={() => moveItemDown(item, parent)}
+            <button
+              onClick={e => { e.stopPropagation(); moveItemDown(item, parent); }}
               className="p-1 text-blue-500 hover:bg-blue-100 rounded"
               title="Déplacer vers le bas"
+              tabIndex={-1}
             >
               <ArrowDown size={16} />
             </button>
-            <button 
-              onClick={() => startMoveItem(item)}
-              className={`p-1 hover:bg-blue-100 rounded ${moveMode && itemToMove?.id === item.id ? 'bg-green-200 text-green-700' : 'text-blue-500'}`}
-              title="Déplacer par glisser-déposer"
-            >
-              <MoveVertical size={16} />
-            </button>
-            <button 
-              onClick={() => handleEditItem(item, item.url ? 'menu' : 'group')}
+            <button
+              onClick={e => { e.stopPropagation(); handleEditItem(item, item.url ? 'menu' : 'group'); }}
               className="p-1 text-blue-500 hover:bg-blue-100 rounded"
+              tabIndex={-1}
             >
               <Pencil size={16} />
             </button>
-            <button 
-              onClick={() => handleDeleteItem(item.id, parent?.sous_menus)}
+            <button
+              onClick={e => { e.stopPropagation(); handleDeleteItem(item.id, parent?.sous_menus); }}
               className="p-1 text-red-500 hover:bg-red-100 rounded"
+              tabIndex={-1}
             >
               <Trash size={16} />
             </button>
             {item.sous_menus && (
-              <button 
-                onClick={() => handleAddClick(item)}
+              <button
+                onClick={e => { e.stopPropagation(); handleAddClick(item); }}
                 className="p-1 text-green-600 hover:bg-green-100 rounded"
                 title="Ajouter un élément"
+                tabIndex={-1}
               >
                 <Plus size={16} />
               </button>
             )}
           </div>
         </div>
-        
         {item.sous_menus && expandedItems[item.id] && (
           <div className="w-full">
             <MenuItems items={item.sous_menus} level={level + 1} parent={item} />
@@ -677,31 +660,25 @@ const [formData, setFormData] = useState({
           >
             <Plus size={16} className="mr-1" /> Ajouter Groupe Menu
           </button>
-          
-          {moveMode && (
-            <button 
-              onClick={() => {
-                setMoveMode(false);
-                setItemToMove(null);
-              }}
-              className="ml-4 px-4 py-2 bg-red-500 text-white rounded-md"
-            >
-              Annuler le déplacement
-            </button>
-          )}
         </div>
       </div>
 
-      {/* Notification en mode déplacement */}
-      {moveMode && (
-        <div className="p-3 bg-yellow-100 border-b border-yellow-300 text-center text-yellow-800">
-          <strong>Mode déplacement actif:</strong> Faites glisser "{itemToMove?.title}" vers un autre emplacement, puis déposez-le pour le déplacer.
-        </div>
-      )}
       {/* Corps avec la liste des menus */}
       <div className="w-full"
       ref={containerRef}
-        style={{ maxHeight: '70vh', overflowY: 'auto' }}> 
+        style={{ maxHeight: '70vh', overflowY: 'auto' }}
+        onDragOver={e => {
+          // Scroll auto si la souris est proche du haut ou du bas
+          const container = containerRef.current;
+          const { top, bottom } = container.getBoundingClientRect();
+          const scrollZone = 40;
+          if (e.clientY - top < scrollZone) {
+            container.scrollTop -= 10;
+          } else if (bottom - e.clientY < scrollZone) {
+            container.scrollTop += 10;
+          }
+        }}
+      > 
         {allMenus[activePortal] && allMenus[activePortal].length > 0 ? (
           <MenuItems items={allMenus[activePortal]} />
         ) : (
