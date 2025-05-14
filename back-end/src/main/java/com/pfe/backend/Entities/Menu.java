@@ -1,5 +1,10 @@
 package com.pfe.backend.Entities;
 
+import com.fasterxml.jackson.annotation.JsonIdentityInfo;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonView;
+import com.fasterxml.jackson.annotation.ObjectIdGenerators;
+import com.pfe.backend.views.menu_portail_view;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -10,11 +15,17 @@ import java.util.List;
 @Entity
 @AllArgsConstructor
 @Table(name = "menu")
+//@JsonIdentityInfo(
+//        generator = ObjectIdGenerators.PropertyGenerator.class,
+//        property = "id")
 public class Menu extends AbstractMenu{
 
     public Menu(){}
+
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.PortailView.class})
     private String url;
 
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class})
     @ManyToMany
     @JoinTable(
             name="menu_role",
@@ -23,8 +34,23 @@ public class Menu extends AbstractMenu{
     )
     private List<Role> role;
 
-    @ManyToOne
+    @JsonView(menu_portail_view.withoutGroupMenu.class)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private GroupMenu groupeMenu;
+
+
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class})
+    @ManyToMany
+    private List<Portail> portails;
+
+    public List<Portail> getPortails() {
+        return portails;
+    }
+
+    public void setPortails(List<Portail> portails) {
+        this.portails = portails;
+    }
 
     public String getUrl() {
         return url;

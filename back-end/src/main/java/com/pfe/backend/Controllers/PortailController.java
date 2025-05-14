@@ -1,5 +1,6 @@
 package com.pfe.backend.Controllers;
 
+import com.fasterxml.jackson.annotation.JsonView;
 import com.pfe.backend.Entities.Portail;
 import com.pfe.backend.Entities.Utilisateur;
 import com.pfe.backend.Repositories.PortailRepository;
@@ -8,6 +9,7 @@ import com.pfe.backend.Service.PortailService;
 import com.pfe.backend.auth.AuthenticationService;
 import com.pfe.backend.config.JwtService;
 import com.pfe.backend.user.User;
+import com.pfe.backend.views.menu_portail_view;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,10 +24,6 @@ public class PortailController {
     @Autowired
     PortailService portailService;
     @Autowired
-    UtilisateurRepo utilisateurRepo;
-    @Autowired
-    JwtService jwtService;
-    @Autowired
     AuthenticationService authenticationService;
 
     @Autowired
@@ -38,26 +36,13 @@ public class PortailController {
         portail.setUtilisateur(authenticationService.getCurrentUser().get());
         return portailService.savePortail(portail);
     }
-
+    @JsonView(menu_portail_view.PortailView.class)
     @GetMapping("/getById/{id}")
     public Portail getPortailById(@PathVariable Long id) {
         return portailService.getPortail(id).get();
     }
 
-    @GetMapping("/getAll")
-    public List<Map<Object, Object>> getAllPortail() {
-        List<Map<Object, Object>> data = new ArrayList<>();
-        for (Portail portail : portailService.getAllPortail()) {
-            Map<Object, Object> portailMap = new HashMap<>();
-            portailMap.put("id", portail.getId());
-            portailMap.put("name", portail.getNom());
-            portailMap.put("createdBy", portail.getUtilisateur().getFullname());
-            portailMap.put("createdAt", portail.getDate_creation());
-            data.add(portailMap);
-        }
 
-        return data;
-    }
 
     @GetMapping
     public List<Portail> getAllPortails() {
@@ -68,5 +53,20 @@ public class PortailController {
     public Optional<User> getUser() {
 
         return authenticationService.getCurrentUser();
+    }
+
+    @GetMapping("/getAll")
+    public List<Map<Object,Object>> listPoratil(){
+        List<Map<Object,Object>> data=new ArrayList<>();
+        Map<Object,Object> portailMap=new HashMap<>();
+        for(Portail p:portailService.getAllPortail()){
+            portailMap.put("id",p.getId());
+            portailMap.put("nom",p.getNom());
+            portailMap.put("date_creation",p.getDate_creation());
+            portailMap.put("utilisateur",p.getUtilisateur().getFullname());
+            portailMap.put("menu", (long) p.getMenus().size());
+            data.add(portailMap);
+        }
+        return data;
     }
 }
