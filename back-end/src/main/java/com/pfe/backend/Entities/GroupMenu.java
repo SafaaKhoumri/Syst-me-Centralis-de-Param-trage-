@@ -21,8 +21,8 @@ import java.util.Objects;
         generator = ObjectIdGenerators.PropertyGenerator.class,
         property = "id")
 public class GroupMenu extends AbstractMenu{
-    @JsonView(menu_portail_view.MenuWithoutGroupMenu.class)
-    @ManyToOne(fetch = FetchType.LAZY)
+    @JsonView({menu_portail_view.MenuWithoutGroupMenu.class,menu_portail_view.getAllGroupMenu_to_frontend.class})
+    @ManyToOne(fetch = FetchType.LAZY , cascade = CascadeType.REMOVE)
     @JoinColumn(name = "parent_id")
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "sous_menus"}) // Ignore ces propriétés dans le parent
     private GroupMenu parent;
@@ -34,13 +34,15 @@ public class GroupMenu extends AbstractMenu{
 
 
     @JsonView({menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.getAllGroupMenu_to_frontend.class})
-    @OneToMany(cascade = CascadeType.ALL , fetch = FetchType.EAGER)
+    @ManyToMany(fetch = FetchType.EAGER, cascade = CascadeType.ALL)
     @JoinTable(
             name = "groupe_menu_sous_menus",
-            joinColumns = @JoinColumn(name = "groupe_menu_id"),
-            inverseJoinColumns = @JoinColumn(name = "sous_menu_id")
+
+            joinColumns = @JoinColumn(name = "groupe_menu_id",foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT)),
+            inverseJoinColumns = @JoinColumn(name = "sous_menu_id",foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
+
+
     )
-    @Column(nullable = true)
     private List<AbstractMenu> sous_menus = new ArrayList<>();
 
     public GroupMenu getParent() {

@@ -40,12 +40,12 @@ public class Portail {
     private List<Role> role = new ArrayList<>();
 
     @JsonView({menu_portail_view.withGroupMenu.class , menu_portail_view.PortailView.class})
-    @ManyToMany(fetch = FetchType.EAGER)
+    @ManyToMany(fetch = FetchType.EAGER , cascade = CascadeType.REMOVE)
     @JoinTable(name = "portail_group_menu", joinColumns = @JoinColumn(name = "portail_id"), inverseJoinColumns = @JoinColumn(name = "group_menu_id"))
     private List<GroupMenu> groupMenu = new ArrayList<>();
 
     @JsonView({menu_portail_view.PortailView.class})
-    @ManyToMany
+    @ManyToMany(cascade = CascadeType.REMOVE)
     private List<Menu> menus = new ArrayList<>();
 
 

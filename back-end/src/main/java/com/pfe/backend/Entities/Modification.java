@@ -28,10 +28,12 @@ public class Modification {
 
     @JsonView(menu_portail_view.AllModification.class)
     @OneToOne
+    @JoinColumn(name = "menu_id", foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
     private Menu menus;
 
     @JsonView(menu_portail_view.AllModification.class)
-    @OneToMany
+    @ManyToMany
+
     private List<Portail> portails=new ArrayList<>();
 
     @JsonView(menu_portail_view.AllModification.class)

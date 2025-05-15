@@ -23,4 +23,16 @@ public class MenuService {
     public void deleteMenu(Long id){
         menuRepository.deleteById(id);
     }
+    public Menu getMenuByMenu_order(int order){
+        return menuRepository.findByMenuOrder(order);
+    }
+    public List<Menu> findByGroupMenuId(Long id){
+        return menuRepository.findByGroupeMenuId(id);
+    }
+    public void deleteMenuById(Long id) {
+        Menu menu = menuRepository.findById(id).orElse(null);
+        if (menu != null) {
+            menuRepository.delete(menu);
+        }
+    }
 }

@@ -43,8 +43,9 @@ public class MenuController {
     }
     @PostMapping("/add")
     @JsonView(menu_portail_view.withGroupMenu.class)
-    public Menu add(@RequestBody Menu menu){
-        menu.setCree_par(authenticationService.getCurrentUser().get());
+    public ResponseEntity<?> add(@RequestBody Menu menu){
+
+        menu.setCreePar(authenticationService.getCurrentUser().get());
         Menu m=menuService.add(menu);
         StringBuilder s= new StringBuilder(new String());
 
@@ -71,7 +72,7 @@ public class MenuController {
         g.getSous_menus().add(menu);
         groupMenuService.addGroupMenu(g);
 
-        return m;
+        return ResponseEntity.ok(m);
     }
     @JsonView(menu_portail_view.withoutGroupMenu.class)
     @GetMapping("/getById/{id}")
@@ -88,8 +89,8 @@ public class MenuController {
         menu1.setGroupeMenu(menu.getGroupeMenu());
         menu1.setPortails(menu.getPortails());
         menu1.setActif(menu.getActif());
-        menu1.setCree_par(authenticationService.getCurrentUser().get());
-        menu1.setMenu_order(menu.getMenu_order());
+        menu1.setCreePar(authenticationService.getCurrentUser().get());
+        menu1.setMenuOrder(menu.getMenuOrder());
         menu1.setRole(menu.getRole());
         menuService.add(menu1);
         return ResponseEntity.ok(menu1);
