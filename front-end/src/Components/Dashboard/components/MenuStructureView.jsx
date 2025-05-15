@@ -3,13 +3,14 @@ import { ChevronDown, ChevronRight, Pencil, Trash, Plus, Link, FolderOpen, Arrow
 import { useAxiosInstance } from '../hook/useAxiosInstance';
 import { jwtDecode } from 'jwt-decode';
 import { SnackbarProvider, useSnackbar } from 'notistack';
+import DeleteConfirmationModal from './deleteConfirmatiom';
 
-
-export function MenuStructureView() {
+ function MenuStructureView() {
   const axiosInstance = useAxiosInstance();
   // État pour les portails disponibles
   const [portails, setPortails] = useState([]);
   const { enqueueSnackbar } = useSnackbar();
+  const [error, setError] = useState(null);
   // État pour le portail actif
   const [activePortal, setActivePortal] = useState(1);
   // État pour les menus par portail
@@ -21,6 +22,8 @@ export function MenuStructureView() {
 
   // New state to track last modified item id
   const [lastModifiedItemId, setLastModifiedItemId] = useState(null);
+
+  const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
 
   // Refs map for menu items
   const itemRefs = useRef({});
@@ -40,6 +43,14 @@ const [formData, setFormData] = useState({
   menuOrder: 1,
   createdBy: ''
 });
+
+  const [itemfordelete, setItemfordelete] = useState(
+    {
+      id: '',
+      title: '',
+      type: ''
+    }
+  );
 
   // Ajout des états pour le drag and drop de groupe à groupe
   const [draggedItem, setDraggedItem] = useState(null);
@@ -177,16 +188,18 @@ const [formData, setFormData] = useState({
 
   // Fonction pour afficher le sélecteur de type (menu ou groupe)
   const handleAddClick = (parent = null) => {
+    let nextOrder;
     saveScrollPosition();
     if (!parent) {
       setModalType('group');
       setEditingItem(null);
       setParentItem(null);
-
-      const nextOrder = allMenus[activePortal].length > 0
-        ? Math.max(...allMenus[activePortal].map(item => item.menuOrder || 0)) + 1
-        : 1;
-
+      if(allMenus[activePortal]?.length > 0){
+        nextOrder=Math.max(...allMenus[activePortal].map(item => item.menuOrder || 0)) + 1
+      }
+      else{
+      nextOrder=1;
+      }
       setFormData({
         title: '',
         url: '',
@@ -306,7 +319,8 @@ const [formData, setFormData] = useState({
             enqueueSnackbar("le groupe de menu est bien ajouté", { variant: 'success' });
           });
         } else if (modalType === 'group' && savedItem.parent !== null) {
-          await axiosInstance.post(`/groupmenu/add`, savedItem).then(response => {
+          console.log("savedItem est :", savedItem);
+          await axiosInstance.post(`/groupmenu/add?id_portail=${activePortal}`, savedItem).then(response => {
             enqueueSnackbar("le groupe de menu est bien ajouté", { variant: 'success' });
           });
         }
@@ -386,67 +400,19 @@ const [formData, setFormData] = useState({
   };
 
   // Fonction pour supprimer un élément
-  const handleDeleteItem = (id, parentItems = null) => {
-    const newAllMenus = JSON.parse(JSON.stringify(allMenus));
-    
-    // Trouver l'élément à supprimer pour préparer les données backend
-    let itemToDelete = null;
-    
-    const findItemById = (items, targetId) => {
-      for (const item of items) {
-        if (item.id === targetId) {
-          return item;
-        }
-        if (item.sous_menus) {
-          const found = findItemById(item.sous_menus, targetId);
-          if (found) return found;
-        }
-      }
-      return null;
-    };
-    
-    itemToDelete = findItemById(newAllMenus[activePortal], id);
-    
-    if (!parentItems) {
-      // Suppression à la racine
-      newAllMenus[activePortal] = newAllMenus[activePortal].filter(item => item.id !== id);
-    } else {
-      // Suppression récursive
-      deleteItemRecursive(newAllMenus[activePortal], id);
-    }
-    
-    if (itemToDelete) {
-      // Préparer et afficher les données pour le backend
-      console.log("Données envoyées au backend (DELETE):", itemToDelete);
-    }
-    
-    setAllMenus(newAllMenus);
-    console.log("Après suppression:", newAllMenus);
+  const handleDeleteItem = async (id, parentItems = null) => {
+    saveScrollPosition();
+    console.log("id est :", id);
+    await axiosInstance.delete(`/groupmenu/delete/${id}`)
+    axiosInstance.get('/groupmenu/getAll').then(response => {
+      setAllMenus(
+        response.data
+        )
+      setLastModifiedItemId(id);
+      setScrollToItem(false);
+    })
   };
   
-  // Fonction récursive pour supprimer un élément
-  const deleteItemRecursive = (items, id) => {
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].id === id) {
-        items.splice(i, 1);
-        return true;
-      }
-      
-      if (items[i].sous_menus) {
-        const submenuIndex = items[i].sous_menus.findIndex(sub => sub.id === id);
-        
-        if (submenuIndex !== -1) {
-          items[i].sous_menus.splice(submenuIndex, 1);
-          return true;
-        }
-        
-        if (deleteItemRecursive(items[i].sous_menus, id)) {
-          return true;
-        }
-      }
-    }
-    return false;
-  };
 
   // Nouvelle fonction pour déplacer un item dans un autre groupe
   const moveItemToGroup = async (item, newParent) => {
@@ -605,7 +571,7 @@ const [formData, setFormData] = useState({
               <Pencil size={16} />
             </button>
             <button
-              onClick={e => { e.stopPropagation(); handleDeleteItem(item.id, parent?.sous_menus); }}
+              onClick={e => { e.stopPropagation(); setItemfordelete({id:item.id,title:item.title,type:item.url?"menu":"groupe de menu"}); setShowDeleteConfirmation(true); setLastModifiedItemId(item.id); }}
               className="p-1 text-red-500 hover:bg-red-100 rounded"
               tabIndex={-1}
             >
@@ -798,11 +764,23 @@ const [formData, setFormData] = useState({
           </div>
         </div>
       )}
+      {/* Modal de confirmation de suppression */}
+      {showDeleteConfirmation && (
+        <DeleteConfirmationModal
+          isOpen={showDeleteConfirmation}
+          onClose={() => setShowDeleteConfirmation(false)}
+          onConfirm={() => handleDeleteItem(itemfordelete.id)}
+          itemName={itemfordelete.title}
+          itemType={itemfordelete.type}
+        />
+      )}
       
       
     </div>
   );
+
 }
+
 export default function MenuStructureViewWithSnackbar() {
   return (
     <SnackbarProvider maxSnack={3}>
