@@ -5,9 +5,6 @@ import com.fasterxml.jackson.annotation.JsonView;
 import com.pfe.backend.user.User;
 import com.pfe.backend.views.menu_portail_view;
 import jakarta.persistence.*;
-import lombok.Data;
-
-import java.util.List;
 
 @Entity
 @Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)
@@ -67,8 +64,9 @@ public abstract class AbstractMenu {
         this.creePar = cree_par;
     }
 
-    public void setMenuOrder(Integer menu_order) {
+    public AbstractMenu setMenuOrder(Integer menu_order) {
         this.menuOrder = menu_order;
+       return this;
     }
 
     public void setTitle(String title) {

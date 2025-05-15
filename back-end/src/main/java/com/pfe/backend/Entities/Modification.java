@@ -28,6 +28,7 @@ public class Modification {
 
     @JsonView(menu_portail_view.AllModification.class)
     @OneToOne
+    @JoinColumn(name = "menu_id", foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
     private Menu menus;
 
     @JsonView(menu_portail_view.AllModification.class)

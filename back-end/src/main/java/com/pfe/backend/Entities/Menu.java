@@ -35,7 +35,7 @@ public class Menu extends AbstractMenu{
     private List<Role> role;
 
     @JsonView(menu_portail_view.withoutGroupMenu.class)
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private GroupMenu groupeMenu;
 

@@ -91,8 +91,7 @@ public class DataLoader implements CommandLineRunner {
         groupMenu1.getSous_menus().add(groupMenu2);
         groupMenuRepo.save(groupMenu1);
 
-        portail.setGroupMenu(groupMenus);
-        portailRepo.save(portail);
+
 
         Menu menu = new Menu();
         menu.setTitle("menu1");
@@ -118,6 +117,7 @@ public class DataLoader implements CommandLineRunner {
         groupMenu3.setRole(null);
         groupMenu3.setSous_menus(new ArrayList<>());
         groupMenuRepo.save(groupMenu3);
+        groupMenus.add(groupMenu3);
         GroupMenu g=groupMenuRepo.findById(groupMenu1.getId()).get();
         g.getSous_menus().add(groupMenu3);
         groupMenuRepo.save(g);
@@ -157,9 +157,13 @@ public class DataLoader implements CommandLineRunner {
         groupMenu4.setRole(null);
         groupMenu4.setSous_menus(new ArrayList<>());
         groupMenuRepo.save(groupMenu4);
+        groupMenus.add(groupMenu4);
         GroupMenu g1=groupMenuRepo.findById(groupMenu1.getId()).get();
         g1.getSous_menus().add(groupMenu4);
         groupMenuRepo.save(g1);
+
+        portail.setGroupMenu(groupMenus);
+        portailRepo.save(portail);
 
     }
 }

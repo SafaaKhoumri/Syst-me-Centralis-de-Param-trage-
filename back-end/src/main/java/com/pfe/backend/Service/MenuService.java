@@ -29,4 +29,10 @@ public class MenuService {
     public List<Menu> findByGroupMenuId(Long id){
         return menuRepository.findByGroupeMenuId(id);
     }
+    public void deleteMenuById(Long id) {
+        Menu menu = menuRepository.findById(id).orElse(null);
+        if (menu != null) {
+            menuRepository.delete(menu);
+        }
+    }
 }
