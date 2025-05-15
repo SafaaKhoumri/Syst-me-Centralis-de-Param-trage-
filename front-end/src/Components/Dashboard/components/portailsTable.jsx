@@ -1,68 +1,85 @@
 import React, { useState, useEffect } from "react";
-import { PortalSearch } from "./portailSearch_Input";
+import { Search } from "lucide-react";
 
-export function PortailsTable() {
-  //const [portails, setPortails] = useState([]);
-  const [loading, setLoading] = useState(false);
+export function PortailsTable({ refreshTrigger }) {
+  const [portails, setPortails] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedPortal, setSelectedPortal] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [portail1, setPortail1] = useState([
-    { id: 1, name: "Portail RH", roles: ["RH", "Admin"], menus: 5, createdBy: "Admin Système", date: "10/04/2025" },
-    { id: 2, name: "Portail Fitnance", roles: ["Finance", "Admin"], menus: 7, createdBy: "Admin Finance", date: "08/04/2025" },
-    { id: 3, name: "Portail IT", roles: ["IT", "Technicien"], menus: 8, createdBy: "Admin Système", date: "12/04/2025" },
-  ])
 
-  const [portails,setPortails] = useState([]);
-
+  // Fonction pour récupérer les portails depuis l'API
   useEffect(() => {
     const fetchPortails = async () => {
+      setLoading(true);
       try {
-        const response = await get("http://localhost:8085/Portail/getAll/");
+        const response = await fetch("http://localhost:8085/Portail/getAll");
         if (!response.ok) {
           throw new Error(`Erreur HTTP: ${response.status}`);
         }
         const data = await response.json();
         setPortails(data);
-        setLoading(false);
       } catch (err) {
         setError(err.message);
+        console.error("Erreur lors de la récupération des portails:", err);
+      } finally {
         setLoading(false);
       }
     };
 
     fetchPortails();
-  }, []);
+  }, [refreshTrigger]); // Re-fetch quand refreshTrigger change
 
   // Fonction pour formater la date
   const formatDate = (dateString) => {
+    if (!dateString) return "N/A";
     const date = new Date(dateString);
     return date.toLocaleDateString('fr-FR');
   };
 
+  // Filtrer les portails en fonction du terme de recherche
+  const filteredPortails = portails.filter(
+    portal => portal.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   // Fonction pour ouvrir la modal avec les détails du portail
-  const openDetailsModal = (portal) => {
-    setSelectedPortal(portal);
+  const openDetailsModal = async (portal) => {
+    // Optionnel: récupérer plus de détails sur le portail si nécessaire
+    try {
+      const response = await fetch(`http://localhost:8085/Portail/getById/${portal.id}`);
+      if (response.ok) {
+        const detailedPortal = await response.json();
+        setSelectedPortal(detailedPortal);
+      } else {
+        setSelectedPortal(portal);
+      }
+    } catch (error) {
+      console.error("Erreur lors de la récupération des détails du portail:", error);
+      setSelectedPortal(portal);
+    }
     setShowModal(true);
   };
 
-  useEffect(() => {
-    setPortails(portail1);
-  },[]);
-
-  useEffect(() => {
-   
-    if(searchTerm && portail1.some(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()))) {
-      setPortails(portail1.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase())));
-      console.log("searchTerm : ", searchTerm);
-    }else if(!searchTerm) {
-      setPortails(portail1);
-    }else {
-      setPortails([]);
-    }
-    },[searchTerm]);
-  
+  // Composant de recherche
+  const PortalSearch = ({ searchTerm, onSearchChange }) => {
+    return (
+      <div className="mt-3 relative">
+        <div className="relative">
+          <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+            <Search size={18} className="text-gray-400" />
+          </div>
+          <input
+            type="text"
+            className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            placeholder="Rechercher un portail..."
+            value={searchTerm}
+            onChange={(e) => onSearchChange(e.target.value)}
+          />
+        </div>
+      </div>
+    );
+  };
 
   // Composant Modal pour afficher les détails
   const DetailsModal = ({ portal, onClose }) => {
@@ -87,9 +104,9 @@ export function PortailsTable() {
             <div className="bg-blue-50 rounded-lg p-4 mb-4">
               <h4 className="text-lg font-semibold text-blue-800 mb-2">{portal.name}</h4>
               <p className="text-sm text-gray-600">ID: {portal.id}</p>
-              <p className="text-sm text-gray-600">Créé le: {formatDate(portal.date_creation)}</p>
+              <p className="text-sm text-gray-600">Créé le: {formatDate(portal.date)}</p>
               <p className="text-sm text-gray-600">
-                Créé par: {portal.utilisateur ? portal.utilisateur.nom : "Non spécifié"}
+                Créé par: {portal.createdBy || "Non spécifié"}
               </p>
             </div>
 
@@ -97,12 +114,18 @@ export function PortailsTable() {
               <div className="bg-gray-50 rounded-lg p-4">
                 <h5 className="font-medium text-gray-800 mb-2">Rôles associés</h5>
                 <div className="flex flex-wrap gap-2">
-                  {portal.role && portal.role.length > 0 ? (
-                    portal.role.map((role, index) => (
-                      <span key={index} className="px-3 py-1 rounded-full bg-blue-100 text-blue-800">
-                        {role.nom}
+                  {portal.roles && portal.roles.length > 0 ? (
+                    Array.isArray(portal.roles) ? (
+                      portal.roles.map((role, index) => (
+                        <span key={index} className="px-3 py-1 rounded-full bg-blue-100 text-blue-800">
+                          {typeof role === 'string' ? role : (role.nom_role || role.nom || 'Rôle')}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-800">
+                        {portal.roles} rôle(s)
                       </span>
-                    ))
+                    )
                   ) : (
                     <span className="text-gray-500">Aucun rôle associé</span>
                   )}
@@ -112,13 +135,20 @@ export function PortailsTable() {
               <div className="bg-gray-50 rounded-lg p-4">
                 <h5 className="font-medium text-gray-800 mb-2">Menus disponibles</h5>
                 <div className="space-y-2">
-                  {portal.groupMenu && portal.groupMenu.length > 0 ? (
-                    portal.groupMenu.map((menu, index) => (
-                      <div key={index} className="flex items-center space-x-2">
-                        <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                        <span>{menu.nom || `Menu ${index + 1}`}</span>
+                  {portal.menus ? (
+                    typeof portal.menus === 'number' ? (
+                      <div className="flex items-center">
+                        <span className="w-6 h-6 flex items-center justify-center bg-green-500 text-white rounded-full mr-2">{portal.menus}</span>
+                        <span>menus disponibles</span>
                       </div>
-                    ))
+                    ) : (
+                      Array.isArray(portal.menus) && portal.menus.map((menu, index) => (
+                        <div key={index} className="flex items-center space-x-2">
+                          <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+                          <span>{menu.nom || `Menu ${index + 1}`}</span>
+                        </div>
+                      ))
+                    )
                   ) : (
                     <span className="text-gray-500">Aucun menu disponible</span>
                   )}
@@ -148,19 +178,25 @@ export function PortailsTable() {
         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">{portal.name}</td>
         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
           <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-800 font-medium">
-            {portal.roles ? portal.roles.length : 0}
+            {Array.isArray(portal.roles) ? portal.roles.length : 
+             (typeof portal.roles === 'number' ? portal.roles : 0)}
           </span>
         </td>
         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-          <span className="px-3 py-1 rounded-full bg-green-100 text-green-800 font-medium">
-            {portal.menus}
-          </span>
+         <span className="px-3 py-1 rounded-full bg-green-100 text-green-800 font-medium">
+  {Array.isArray(portal.menus)
+    ? portal.menus.length
+    : typeof portal.menus === 'number'
+    ? portal.menus
+    : 0}
+</span>
+
         </td>
         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-          {portal.createdBy ? portal.createdBy: "N/A"}
+          {portal.createdBy || "N/A"}
         </td>
         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-          {portal.date ? formatDate(portal.date) : "N/A"}
+          {formatDate(portal.date)}
         </td>
         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
           <div className="flex space-x-2">
@@ -202,7 +238,7 @@ export function PortailsTable() {
     <div className="bg-white rounded-lg shadow-lg overflow-hidden mb-8">
       <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
         <h3 className="text-xl font-bold text-gray-800">Liste des Portails</h3>
-        <PortalSearch  searchTerm={searchTerm} onSearchChange={setSearchTerm} />
+        <PortalSearch searchTerm={searchTerm} onSearchChange={setSearchTerm} />
       </div>
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
@@ -219,8 +255,8 @@ export function PortailsTable() {
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {portails.length > 0 ? (
-              portails.map((portal) => <PortalRow key={portal.id} portal={portal} />)
+            {filteredPortails.length > 0 ? (
+              filteredPortails.map((portal) => <PortalRow key={portal.id} portal={portal} />)
             ) : (
               <tr>
                 <td colSpan="8" className="px-6 py-8 text-center text-sm text-gray-500">
@@ -229,7 +265,9 @@ export function PortailsTable() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M12 14h.01M19 21H5a2 2 0 01-2-2V7a2 2 0 012-2h14a2 2 0 012 2v12a2 2 0 01-2 2z"></path>
                     </svg>
                     <p className="font-medium">Aucun portail trouvé</p>
-                    <p className="text-gray-400 text-sm mt-1">Ajoutez un nouveau portail pour commencer</p>
+                    <p className="text-gray-400 text-sm mt-1">
+                      {searchTerm ? 'Aucun résultat pour cette recherche' : 'Ajoutez un nouveau portail pour commencer'}
+                    </p>
                   </div>
                 </td>
               </tr>
