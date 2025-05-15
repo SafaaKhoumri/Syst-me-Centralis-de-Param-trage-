@@ -1,16 +1,25 @@
 import React, { useState, useEffect } from "react";
+import { PortalSearch } from "./portailSearch_Input";
 
 export function PortailsTable() {
-  const [portails, setPortails] = useState([]);
-  const [loading, setLoading] = useState(true);
+  //const [portails, setPortails] = useState([]);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [selectedPortal, setSelectedPortal] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [portail1, setPortail1] = useState([
+    { id: 1, name: "Portail RH", roles: ["RH", "Admin"], menus: 5, createdBy: "Admin Système", date: "10/04/2025" },
+    { id: 2, name: "Portail Finance", roles: ["Finance", "Admin"], menus: 7, createdBy: "Admin Finance", date: "08/04/2025" },
+    { id: 3, name: "Portail IT", roles: ["IT", "Technicien"], menus: 8, createdBy: "Admin Système", date: "12/04/2025" },
+  ])
+
+  const [portails,setPortails] = useState([]);
 
   useEffect(() => {
     const fetchPortails = async () => {
       try {
-        const response = await fetch("http://localhost:8085/Portail");
+        const response = await get("http://localhost:8085/Portail/getAll/");
         if (!response.ok) {
           throw new Error(`Erreur HTTP: ${response.status}`);
         }
@@ -38,6 +47,23 @@ export function PortailsTable() {
     setShowModal(true);
   };
 
+  useEffect(() => {
+    setPortails(portail1);
+  },[]);
+
+  useEffect(() => {
+   
+    if(searchTerm && portail1.some(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()))) {
+      setPortails(portail1.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase())));
+      console.log("searchTerm : ", searchTerm);
+    }else if(!searchTerm) {
+      setPortails(portail1);
+    }else {
+      setPortails([]);
+    }
+    },[searchTerm]);
+  
+
   // Composant Modal pour afficher les détails
   const DetailsModal = ({ portal, onClose }) => {
     if (!portal) return null;
@@ -59,7 +85,7 @@ export function PortailsTable() {
           
           <div className="px-6 py-4">
             <div className="bg-blue-50 rounded-lg p-4 mb-4">
-              <h4 className="text-lg font-semibold text-blue-800 mb-2">{portal.nom}</h4>
+              <h4 className="text-lg font-semibold text-blue-800 mb-2">{portal.name}</h4>
               <p className="text-sm text-gray-600">ID: {portal.id}</p>
               <p className="text-sm text-gray-600">Créé le: {formatDate(portal.date_creation)}</p>
               <p className="text-sm text-gray-600">
@@ -119,22 +145,22 @@ export function PortailsTable() {
     return (
       <tr className="hover:bg-gray-50 transition duration-150">
         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{portal.id}</td>
-        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">{portal.nom}</td>
+        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">{portal.name}</td>
         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
           <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-800 font-medium">
-            {portal.role ? portal.role.length : 0}
+            {portal.roles ? portal.roles.length : 0}
           </span>
         </td>
         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
           <span className="px-3 py-1 rounded-full bg-green-100 text-green-800 font-medium">
-            {portal.groupMenu ? portal.groupMenu.length : 0}
+            {portal.menus}
           </span>
         </td>
         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-          {portal.utilisateur ? portal.utilisateur.nom : "N/A"}
+          {portal.createdBy ? portal.createdBy: "N/A"}
         </td>
         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-          {portal.date_creation ? formatDate(portal.date_creation) : "N/A"}
+          {portal.date ? formatDate(portal.date) : "N/A"}
         </td>
         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
           <div className="flex space-x-2">
@@ -176,6 +202,7 @@ export function PortailsTable() {
     <div className="bg-white rounded-lg shadow-lg overflow-hidden mb-8">
       <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
         <h3 className="text-xl font-bold text-gray-800">Liste des Portails</h3>
+        <PortalSearch  searchTerm={searchTerm} onSearchChange={setSearchTerm} />
       </div>
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">

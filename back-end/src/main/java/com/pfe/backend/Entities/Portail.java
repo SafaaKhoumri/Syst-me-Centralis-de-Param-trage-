@@ -24,7 +24,8 @@ public class Portail {
     @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.PortailView.class})
 
     private Long id;
-    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.PortailView.class})
+
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.PortailView.class , menu_portail_view.AllModification.class})
     private String nom;
 
     @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.PortailView.class})
@@ -39,7 +40,7 @@ public class Portail {
     private List<Role> role = new ArrayList<>();
 
     @JsonView({menu_portail_view.withGroupMenu.class , menu_portail_view.PortailView.class})
-    @ManyToMany(fetch = FetchType.LAZY)
+    @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "portail_group_menu", joinColumns = @JoinColumn(name = "portail_id"), inverseJoinColumns = @JoinColumn(name = "group_menu_id"))
     private List<GroupMenu> groupMenu = new ArrayList<>();
 

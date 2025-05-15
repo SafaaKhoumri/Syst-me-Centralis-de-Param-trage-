@@ -25,4 +25,8 @@ public class GroupMenuService {
     public Optional<GroupMenu> getGroupMenuById(Long id) {
         return groupMenuRepo.findById(id);
     }
+    public void deleteGroupMenu(Long id) {
+        groupMenuRepo.deleteById(id);
+
+    }
 }
