@@ -31,6 +31,8 @@ public class DataLoader implements CommandLineRunner {
     AuthenticationService authenticationService;
     @Autowired
     private MenuService menuService;
+    @Autowired
+    AppRoleRepository appRoleRepository;
 
     @Override
     public void run(String... args) throws Exception {
@@ -42,6 +44,14 @@ public class DataLoader implements CommandLineRunner {
         utilisateur.setPassword(passwordEncoder.encode("Amine"));
         utilisateur.setRole(Role.ADMIN);
         utilisateurRepo.save(utilisateur);
+
+        AppRole exportateur = new AppRole();
+        exportateur.setNom_role("EXPORTATEUR");
+        appRoleRepository.save(exportateur);
+
+        AppRole transitateur = new AppRole();
+        transitateur.setNom_role("TRANSITATEUR");
+        appRoleRepository.save(transitateur);
 
         // Ajouter un portail avec des groupe de menu et des menus dedans
 
