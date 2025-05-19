@@ -41,48 +41,49 @@ public class MenuController {
     public List<Menu> getAll() {
         return menuService.getAllMenu();
     }
+
     @PostMapping("/add")
     @JsonView(menu_portail_view.withGroupMenu.class)
-    public ResponseEntity<?> add(@RequestBody Menu menu){
+    public ResponseEntity<?> add(@RequestBody Menu menu) {
 
         menu.setCreePar(authenticationService.getCurrentUser().get());
-        Menu m=menuService.add(menu);
-        StringBuilder s= new StringBuilder(new String());
+        Menu m = menuService.add(menu);
+        StringBuilder s = new StringBuilder(new String());
 
-        //tracer l'ajout de ce menu dans la table Modification
-        Modification modification=new Modification();
+        // tracer l'ajout de ce menu dans la table Modification
+        Modification modification = new Modification();
         modification.setMenus(menu);
         LocalDateTime currentDateTime = LocalDateTime.now();
         modification.setDate_creation(LocalDate.from(currentDateTime));
         modification.setUser(authenticationService.getCurrentUser().get());
         modification.setAction("Create");
-        for(Portail portail : menu.getPortails()){
-            Portail p= portailService.getPortail(portail.getId()).get();
+        for (Portail portail : menu.getPortails()) {
+            Portail p = portailService.getPortail(portail.getId()).get();
             p.getMenus().add(menu);
             modification.getPortails().add(p);
             portailService.savePortail(p);
             s.append(", ").append(p.getNom());
         }
-        String desc=(menu.getPortails().size()<=1 ? "le portail " : "les portails ");
-        modification.setDescription("l'ajout du menu "+menu.getTitle()+" dans "+desc+s);
+        String desc = (menu.getPortails().size() <= 1 ? "le portail " : "les portails ");
+        modification.setDescription("l'ajout du menu " + menu.getTitle() + " dans " + desc + s);
         modificationService.addModification(modification);
 
-
-        GroupMenu g=groupMenuService.getGroupMenuById(menu.getGroupeMenu().getId()).get();
+        GroupMenu g = groupMenuService.getGroupMenuById(menu.getGroupeMenu().getId()).get();
         g.getSous_menus().add(menu);
         groupMenuService.addGroupMenu(g);
 
         return ResponseEntity.ok(m);
     }
+
     @JsonView(menu_portail_view.withoutGroupMenu.class)
     @GetMapping("/getById/{id}")
-    public Menu getById(@PathVariable Long id){
+    public Menu getById(@PathVariable Long id) {
         return menuService.getMenuById(id);
     }
 
     @PostMapping("/update/{id}")
-    public ResponseEntity<Menu> Update(@PathVariable Long id, @RequestBody Menu menu){
-        Menu menu1=menuService.getMenuById(id);
+    public ResponseEntity<Menu> Update(@PathVariable Long id, @RequestBody Menu menu) {
+        Menu menu1 = menuService.getMenuById(id);
         menu1.setTitle(menu.getTitle());
         menu1.setUrl(menu.getUrl());
         menu1.setRole(menu.getRole());
@@ -97,11 +98,9 @@ public class MenuController {
     }
 
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<?> delete(@PathVariable Long id){
+    public ResponseEntity<?> delete(@PathVariable Long id) {
         menuService.deleteMenu(id);
         return ResponseEntity.ok("Menu deleted successfully");
     }
-
-
 
 }

@@ -15,32 +15,29 @@ import java.util.List;
 @Entity
 @AllArgsConstructor
 @Table(name = "menu")
-//@JsonIdentityInfo(
-//        generator = ObjectIdGenerators.PropertyGenerator.class,
-//        property = "id")
-public class Menu extends AbstractMenu{
+// @JsonIdentityInfo(
+// generator = ObjectIdGenerators.PropertyGenerator.class,
+// property = "id")
+public class Menu extends AbstractMenu {
 
-    public Menu(){}
+    public Menu() {
+    }
 
-    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.PortailView.class , menu_portail_view.getAllGroupMenu_to_frontend.class})
+    @JsonView({ menu_portail_view.withoutGroupMenu.class, menu_portail_view.MenuWithoutGroupMenu.class,
+            menu_portail_view.PortailView.class, menu_portail_view.getAllGroupMenu_to_frontend.class })
     private String url;
 
-    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class})
+    @JsonView({ menu_portail_view.withoutGroupMenu.class, menu_portail_view.MenuWithoutGroupMenu.class })
     @ManyToMany
-    @JoinTable(
-            name="menu_role",
-            joinColumns = @JoinColumn(name = "menu_id"),
-            inverseJoinColumns = @JoinColumn(name = "role_id")
-    )
+    @JoinTable(name = "menu_role", joinColumns = @JoinColumn(name = "menu_id"), inverseJoinColumns = @JoinColumn(name = "role_id"))
     private List<Role> role;
 
     @JsonView(menu_portail_view.withoutGroupMenu.class)
-    @ManyToOne(fetch = FetchType.LAZY,cascade = CascadeType.REMOVE)
-    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.REMOVE)
+    @JsonIgnoreProperties({ "hibernateLazyInitializer", "handler" })
     private GroupMenu groupeMenu;
 
-
-    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class})
+    @JsonView({ menu_portail_view.withoutGroupMenu.class, menu_portail_view.MenuWithoutGroupMenu.class })
     @ManyToMany
     private List<Portail> portails;
 
