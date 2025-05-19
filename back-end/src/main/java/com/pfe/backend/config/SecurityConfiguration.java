@@ -45,6 +45,7 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(req -> req.requestMatchers("/auth/authenticate")
                         .permitAll()
                         .requestMatchers("/auth/register").hasAnyRole(Role.ADMIN.name())
+                        .requestMatchers("/Portail/**").authenticated()
                         .anyRequest()
                         .authenticated())
                 .sessionManagement(session -> session.sessionCreationPolicy(STATELESS))

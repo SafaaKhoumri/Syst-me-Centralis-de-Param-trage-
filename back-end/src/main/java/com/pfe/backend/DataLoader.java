@@ -45,7 +45,7 @@ public class DataLoader implements CommandLineRunner {
 
         // Ajouter un portail avec des groupe de menu et des menus dedans
 
-        List<GroupMenu> groupMenus=new ArrayList<>();
+        List<GroupMenu> groupMenus = new ArrayList<>();
 
         Portail portail = new Portail();
         portail.setNom("Portail 1");
@@ -58,7 +58,7 @@ public class DataLoader implements CommandLineRunner {
         groupMenu.setTitle("grp1");
         groupMenu.setParent(null);
         groupMenu.setCreePar(utilisateur);
-        groupMenu.setMenuOrder(groupMenuRepo.findAll().size()+1);
+        groupMenu.setMenuOrder(groupMenuRepo.findAll().size() + 1);
         groupMenu.setActif(true);
         groupMenu.setRole(null);
         groupMenu.setSous_menus(null);
@@ -69,13 +69,12 @@ public class DataLoader implements CommandLineRunner {
         groupMenu1.setTitle("grp2");
         groupMenu1.setParent(null);
         groupMenu1.setCreePar(utilisateur);
-        groupMenu1.setMenuOrder(groupMenuRepo.findAll().size()+1);
+        groupMenu1.setMenuOrder(groupMenuRepo.findAll().size() + 1);
         groupMenu1.setActif(true);
         groupMenu1.setRole(null);
         groupMenu1.setSous_menus(new ArrayList<>());
         groupMenus.add(groupMenu1);
         groupMenuRepo.save(groupMenu1);
-
 
         GroupMenu groupMenu2 = new GroupMenu();
         groupMenu2.setTitle("grp3");
@@ -89,8 +88,6 @@ public class DataLoader implements CommandLineRunner {
         groupMenuRepo.save(groupMenu2);
         groupMenu1.getSous_menus().add(groupMenu2);
         groupMenuRepo.save(groupMenu1);
-
-
 
         Menu menu = new Menu();
         menu.setTitle("menu1");
@@ -117,7 +114,7 @@ public class DataLoader implements CommandLineRunner {
         groupMenu3.setSous_menus(new ArrayList<>());
         groupMenuRepo.save(groupMenu3);
         groupMenus.add(groupMenu3);
-        GroupMenu g=groupMenuRepo.findById(groupMenu1.getId()).get();
+        GroupMenu g = groupMenuRepo.findById(groupMenu1.getId()).get();
         g.getSous_menus().add(groupMenu3);
         groupMenuRepo.save(g);
 
@@ -157,7 +154,7 @@ public class DataLoader implements CommandLineRunner {
         groupMenu4.setSous_menus(new ArrayList<>());
         groupMenuRepo.save(groupMenu4);
         groupMenus.add(groupMenu4);
-        GroupMenu g1=groupMenuRepo.findById(groupMenu1.getId()).get();
+        GroupMenu g1 = groupMenuRepo.findById(groupMenu1.getId()).get();
         g1.getSous_menus().add(groupMenu4);
         groupMenuRepo.save(g1);
 

@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { Search } from "lucide-react";
+import { Search, Eye, Edit, Trash2, AlertCircle } from "lucide-react";
 
-export function PortailsTable({ refreshTrigger }) {
+export function PortailsTable({ refreshTrigger, onEdit, onDelete }) {
   const [portails, setPortails] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedPortal, setSelectedPortal] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
 
   // Fonction pour récupérer les portails depuis l'API
@@ -14,10 +15,23 @@ export function PortailsTable({ refreshTrigger }) {
     const fetchPortails = async () => {
       setLoading(true);
       try {
-        const response = await fetch("http://localhost:8085/Portail/getAll");
+        // Récupérer le token depuis le sessionStorage (cohérence avec LoginPage)
+        const token = sessionStorage.getItem('token');
+        
+        if (!token) {
+          throw new Error('Authentification requise');
+        }
+        
+        const response = await fetch("http://localhost:8085/Portail/getAll", {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        
         if (!response.ok) {
           throw new Error(`Erreur HTTP: ${response.status}`);
         }
+        
         const data = await response.json();
         setPortails(data);
       } catch (err) {
@@ -45,9 +59,15 @@ export function PortailsTable({ refreshTrigger }) {
 
   // Fonction pour ouvrir la modal avec les détails du portail
   const openDetailsModal = async (portal) => {
-    // Optionnel: récupérer plus de détails sur le portail si nécessaire
     try {
-      const response = await fetch(`http://localhost:8085/Portail/getById/${portal.id}`);
+      const token = sessionStorage.getItem('token');
+      
+      const response = await fetch(`http://localhost:8085/Portail/getById/${portal.id}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
       if (response.ok) {
         const detailedPortal = await response.json();
         setSelectedPortal(detailedPortal);
@@ -59,6 +79,36 @@ export function PortailsTable({ refreshTrigger }) {
       setSelectedPortal(portal);
     }
     setShowModal(true);
+  };
+
+  // Fonction pour supprimer un portail
+  const handleDelete = async (portalId) => {
+    try {
+      const token = sessionStorage.getItem('token');
+      
+      const response = await fetch(`http://localhost:8085/Portail/${portalId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
+      if (response.ok) {
+        // Supprimer le portail de l'état local
+        setPortails(portails.filter(portal => portal.id !== portalId));
+        setConfirmDelete(null);
+        
+        // Notifier le parent si la fonction onDelete est fournie
+        if (onDelete) {
+          onDelete(portalId);
+        }
+      } else {
+        throw new Error(`Erreur HTTP: ${response.status}`);
+      }
+    } catch (error) {
+      console.error("Erreur lors de la suppression du portail:", error);
+      alert("Erreur lors de la suppression du portail. Veuillez réessayer.");
+    }
   };
 
   // Composant de recherche
@@ -145,7 +195,7 @@ export function PortailsTable({ refreshTrigger }) {
                       Array.isArray(portal.menus) && portal.menus.map((menu, index) => (
                         <div key={index} className="flex items-center space-x-2">
                           <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                          <span>{menu.nom || `Menu ${index + 1}`}</span>
+                          <span>{menu.nom || menu.title || `Menu ${index + 1}`}</span>
                         </div>
                       ))
                     )
@@ -157,12 +207,55 @@ export function PortailsTable({ refreshTrigger }) {
             </div>
           </div>
           
-          <div className="bg-gray-50 px-6 py-3 rounded-b-lg flex justify-end">
+          <div className="bg-gray-50 px-6 py-3 rounded-b-lg flex justify-end space-x-3">
+            <button
+              onClick={() => {
+                onClose();
+                if (onEdit && portal) {
+                  onEdit(portal);
+                }
+              }}
+              className="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600 transition duration-300"
+            >
+              Modifier
+            </button>
             <button
               onClick={onClose}
-              className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition duration-300"
+              className="bg-gray-300 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-400 transition duration-300"
             >
               Fermer
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // Modal de confirmation de suppression
+  const DeleteConfirmationModal = ({ portal, onCancel, onConfirm }) => {
+    return (
+      <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center z-50">
+        <div className="relative bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+          <div className="flex items-center justify-center text-red-500 mb-4">
+            <AlertCircle size={48} />
+          </div>
+          <h3 className="text-lg font-bold text-center text-gray-800 mb-2">Confirmer la suppression</h3>
+          <p className="text-center text-gray-600 mb-6">
+            Êtes-vous sûr de vouloir supprimer le portail "{portal.name}" ?
+            Cette action est irréversible.
+          </p>
+          <div className="flex justify-center space-x-4">
+            <button
+              onClick={onCancel}
+              className="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 transition duration-300"
+            >
+              Annuler
+            </button>
+            <button
+              onClick={onConfirm}
+              className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition duration-300"
+            >
+              Supprimer
             </button>
           </div>
         </div>
@@ -183,14 +276,13 @@ export function PortailsTable({ refreshTrigger }) {
           </span>
         </td>
         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-         <span className="px-3 py-1 rounded-full bg-green-100 text-green-800 font-medium">
-  {Array.isArray(portal.menus)
-    ? portal.menus.length
-    : typeof portal.menus === 'number'
-    ? portal.menus
-    : 0}
-</span>
-
+          <span className="px-3 py-1 rounded-full bg-green-100 text-green-800 font-medium">
+            {Array.isArray(portal.menus)
+              ? portal.menus.length
+              : typeof portal.menus === 'number'
+              ? portal.menus
+              : 0}
+          </span>
         </td>
         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
           {portal.createdBy || "N/A"}
@@ -200,9 +292,27 @@ export function PortailsTable({ refreshTrigger }) {
         </td>
         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
           <div className="flex space-x-2">
-            <button className="text-blue-600 hover:text-blue-800">👁️</button>
-            <button className="text-green-600 hover:text-green-800">✏️</button>
-            <button className="text-red-600 hover:text-red-800">🗑️</button>
+            <button 
+              onClick={() => openDetailsModal(portal)} 
+              className="text-blue-600 hover:text-blue-800 transition-colors"
+              title="Voir les détails"
+            >
+              <Eye size={18} />
+            </button>
+            <button 
+              onClick={() => onEdit && onEdit(portal)} 
+              className="text-green-600 hover:text-green-800 transition-colors"
+              title="Modifier"
+            >
+              <Edit size={18} />
+            </button>
+            <button 
+              onClick={() => setConfirmDelete(portal)} 
+              className="text-red-600 hover:text-red-800 transition-colors"
+              title="Supprimer"
+            >
+              <Trash2 size={18} />
+            </button>
           </div>
         </td>
         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
@@ -230,6 +340,14 @@ export function PortailsTable({ refreshTrigger }) {
       <div className="p-4 text-center bg-red-50 rounded-lg border border-red-200 text-red-600">
         <p className="font-medium">Erreur de chargement</p>
         <p className="text-sm">{error}</p>
+        {error === 'Authentification requise' && (
+          <button 
+            onClick={() => window.location.href = '/login'} 
+            className="mt-2 bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700"
+          >
+            Se connecter
+          </button>
+        )}
       </div>
     );
   }
@@ -237,7 +355,14 @@ export function PortailsTable({ refreshTrigger }) {
   return (
     <div className="bg-white rounded-lg shadow-lg overflow-hidden mb-8">
       <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
-        <h3 className="text-xl font-bold text-gray-800">Liste des Portails</h3>
+        <div className="flex justify-between items-center">
+          <h3 className="text-xl font-bold text-gray-800">Liste des Portails</h3>
+          <div className="flex space-x-2">
+            <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full flex items-center">
+              Total: {filteredPortails.length}
+            </span>
+          </div>
+        </div>
         <PortalSearch searchTerm={searchTerm} onSearchChange={setSearchTerm} />
       </div>
       <div className="overflow-x-auto">
@@ -277,6 +402,13 @@ export function PortailsTable({ refreshTrigger }) {
       </div>
       
       {showModal && <DetailsModal portal={selectedPortal} onClose={() => setShowModal(false)} />}
+      {confirmDelete && (
+        <DeleteConfirmationModal 
+          portal={confirmDelete} 
+          onCancel={() => setConfirmDelete(null)} 
+          onConfirm={() => handleDelete(confirmDelete.id)} 
+        />
+      )}
     </div>
   );
 }

@@ -20,6 +20,7 @@ import java.util.*;
 
 @RestController
 @RequestMapping("/Portail")
+@CrossOrigin(origins = "http://localhost:5173")
 public class PortailController {
     @Autowired
     PortailService portailService;
@@ -36,13 +37,12 @@ public class PortailController {
         portail.setUtilisateur(authenticationService.getCurrentUser().get());
         return portailService.savePortail(portail);
     }
+
     @JsonView(menu_portail_view.PortailView.class)
     @GetMapping("/getById/{id}")
     public Portail getPortailById(@PathVariable Long id) {
         return portailService.getPortail(id).get();
     }
-
-
 
     @GetMapping
     public List<Portail> getAllPortails() {
@@ -56,17 +56,17 @@ public class PortailController {
     }
 
     @GetMapping("/getAll")
-    public List<Map<Object,Object>> listPoratil(){
-        List<Map<Object,Object>> data=new ArrayList<>();
+    public List<Map<Object, Object>> listPoratil() {
+        List<Map<Object, Object>> data = new ArrayList<>();
 
-        for(Portail p:portailService.getAllPortail()){
-            Map<Object,Object> portailMap=new HashMap<>();
-            portailMap.put("id",p.getId());
-            portailMap.put("name",p.getNom());
-            portailMap.put("date",p.getDate_creation());
-            portailMap.put("createdBy",p.getUtilisateur().getFullname());
+        for (Portail p : portailService.getAllPortail()) {
+            Map<Object, Object> portailMap = new HashMap<>();
+            portailMap.put("id", p.getId());
+            portailMap.put("name", p.getNom());
+            portailMap.put("date", p.getDate_creation());
+            portailMap.put("createdBy", p.getUtilisateur().getFullname());
             portailMap.put("menus", (long) p.getMenus().size());
-            portailMap.put("roles",p.getRole());
+            portailMap.put("roles", p.getRole());
             data.add(portailMap);
         }
         return data;

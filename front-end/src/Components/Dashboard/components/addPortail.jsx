@@ -25,7 +25,7 @@ export function AddPortail({ action }) {
         }
 
         // Récupération des portails existants
-        const portailsResponse = await fetch('http://localhost:8085/api/portails');
+        const portailsResponse = await fetch('http://localhost:8085/Portail/getAll');
         if (portailsResponse.ok) {
           const portailsData = await portailsResponse.json();
           setPortailsExistants(portailsData);
@@ -68,13 +68,17 @@ export function AddPortail({ action }) {
     console.log("Données soumises:", formData);
 
     try {
-      const response = await fetch('http://localhost:8085/api/portails', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
-      });
+      const response = await fetch('http://localhost:8085/Portail/add', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    nom: formData.nom,
+    role: formData.utilisateurs // ça correspond aux rôles sélectionnés
+  }),
+});
+
 
       if (response.ok) {
         console.log('Portail ajouté avec succès');
