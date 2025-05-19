@@ -12,9 +12,26 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Data
-public class AppRole {
+
+public class Role {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String nom_role;
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public void setNom_Role(String nom_role) {
+        this.nom_role = nom_role;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getNom_Role() {
+        return nom_role;
+    }
 }
