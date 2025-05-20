@@ -27,11 +27,17 @@ public class Modification {
     private Long id;
 
     @JsonView(menu_portail_view.AllModification.class)
-    @OneToOne
-    private Menu menus;
+    @ManyToMany
+    @JoinTable(
+            name = "modification_menu",
+            joinColumns = @JoinColumn(name = "modification_id", foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT)),
+            inverseJoinColumns = @JoinColumn(name = "menu_id", foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
+    )
+    private List<Menu> menus=new ArrayList<>();
 
     @JsonView(menu_portail_view.AllModification.class)
-    @OneToMany
+    @ManyToMany
+
     private List<Portail> portails=new ArrayList<>();
 
     @JsonView(menu_portail_view.AllModification.class)
@@ -47,4 +53,10 @@ public class Modification {
 
     @JsonView(menu_portail_view.AllModification.class)
     private String action;
+
+    @JsonView(menu_portail_view.AllModification.class)
+    private String menu_name;
+
+    @JsonView(menu_portail_view.AllModification.class)
+    private String portail_name;
 }

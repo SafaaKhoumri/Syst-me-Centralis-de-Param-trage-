@@ -5,9 +5,6 @@ import com.fasterxml.jackson.annotation.JsonView;
 import com.pfe.backend.user.User;
 import com.pfe.backend.views.menu_portail_view;
 import jakarta.persistence.*;
-import lombok.Data;
-
-import java.util.List;
 
 @Entity
 @Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)
@@ -31,10 +28,10 @@ public abstract class AbstractMenu {
 
     @ManyToOne
     @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.getAllGroupMenu_to_frontend.class})
-    private User cree_par;
+    private User creePar;
 
     @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.getAllGroupMenu_to_frontend.class})
-    private Integer menu_order;
+    private Integer menuOrder;
 
     @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.PortailView.class , menu_portail_view.getAllGroupMenu_to_frontend.class})
     private String title;
@@ -47,12 +44,12 @@ public abstract class AbstractMenu {
         return actif;
     }
 
-    public User getCree_par() {
-        return cree_par;
+    public User getCreePar() {
+        return creePar;
     }
 
-    public Integer getMenu_order() {
-        return menu_order;
+    public Integer getMenuOrder() {
+        return menuOrder;
     }
 
     public void setId(Long id) {
@@ -63,12 +60,13 @@ public abstract class AbstractMenu {
         this.actif = actif;
     }
 
-    public void setCree_par(User cree_par) {
-        this.cree_par = cree_par;
+    public void setCreePar(User cree_par) {
+        this.creePar = cree_par;
     }
 
-    public void setMenu_order(Integer menu_order) {
-        this.menu_order = menu_order;
+    public AbstractMenu setMenuOrder(Integer menu_order) {
+        this.menuOrder = menu_order;
+       return this;
     }
 
     public void setTitle(String title) {

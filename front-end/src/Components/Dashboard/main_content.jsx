@@ -4,6 +4,8 @@ import { Sidebar } from "./components/sidebar";
 import { SidebarProvider } from "./components/SidebarContext";
 import { Outlet } from "react-router-dom";
 
+
+
 // Composant principal modifié pour utiliser SidebarProvider
 export function Main_content() {
   return (

@@ -2,12 +2,10 @@ package com.pfe.backend.Controllers;
 
 import com.fasterxml.jackson.annotation.JsonView;
 import com.pfe.backend.Entities.*;
-import com.pfe.backend.Repositories.MenuRepository;
 import com.pfe.backend.Service.GroupMenuService;
 import com.pfe.backend.Service.MenuService;
 import com.pfe.backend.Service.ModificationService;
 import com.pfe.backend.Service.PortailService;
-import com.pfe.backend.auth.AuthenticationController;
 import com.pfe.backend.auth.AuthenticationService;
 import com.pfe.backend.views.menu_portail_view;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,10 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/menu")
@@ -43,14 +38,15 @@ public class MenuController {
     }
     @PostMapping("/add")
     @JsonView(menu_portail_view.withGroupMenu.class)
-    public Menu add(@RequestBody Menu menu){
-        menu.setCree_par(authenticationService.getCurrentUser().get());
+    public ResponseEntity<?> add(@RequestBody Menu menu){
+
+        menu.setCreePar(authenticationService.getCurrentUser().get());
         Menu m=menuService.add(menu);
         StringBuilder s= new StringBuilder(new String());
 
         //tracer l'ajout de ce menu dans la table Modification
         Modification modification=new Modification();
-        modification.setMenus(menu);
+        modification.getMenus().add(menu);
         LocalDateTime currentDateTime = LocalDateTime.now();
         modification.setDate_creation(LocalDate.from(currentDateTime));
         modification.setUser(authenticationService.getCurrentUser().get());
@@ -71,7 +67,7 @@ public class MenuController {
         g.getSous_menus().add(menu);
         groupMenuService.addGroupMenu(g);
 
-        return m;
+        return ResponseEntity.ok(m);
     }
     @JsonView(menu_portail_view.withoutGroupMenu.class)
     @GetMapping("/getById/{id}")
@@ -88,8 +84,8 @@ public class MenuController {
         menu1.setGroupeMenu(menu.getGroupeMenu());
         menu1.setPortails(menu.getPortails());
         menu1.setActif(menu.getActif());
-        menu1.setCree_par(authenticationService.getCurrentUser().get());
-        menu1.setMenu_order(menu.getMenu_order());
+        menu1.setCreePar(authenticationService.getCurrentUser().get());
+        menu1.setMenuOrder(menu.getMenuOrder());
         menu1.setRole(menu.getRole());
         menuService.add(menu1);
         return ResponseEntity.ok(menu1);
