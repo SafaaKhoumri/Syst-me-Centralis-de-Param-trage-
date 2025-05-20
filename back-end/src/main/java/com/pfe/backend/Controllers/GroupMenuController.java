@@ -4,25 +4,20 @@ import com.fasterxml.jackson.annotation.JsonView;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pfe.backend.Entities.*;
-import com.pfe.backend.Repositories.UtilisateurRepo;
 import com.pfe.backend.Service.*;
 //import com.pfe.backend.auth.AuthenticationService;
 import com.pfe.backend.auth.AuthenticationService;
 import com.pfe.backend.views.menu_portail_view;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
-import org.apache.catalina.mapper.Mapper;
-import org.hibernate.cfg.AgroalSettings;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import javax.swing.text.html.parser.Entity;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.stream.Stream;
 
 @RestController
 @RequestMapping("/groupmenu")
@@ -85,7 +80,7 @@ public class GroupMenuController {
         if(action.equals("update")) {
             Portail portail = portailService.getPortail(id_portail).get();
             Modification modification = new Modification();
-            modification.setDate_creation(LocalDate.from(currentDateTime));
+            modification.setDate_creation(currentDateTime);
             modification.getMenus().add(menu);
             modification.setAction("Update");
             modification.setUser(authenticationService.getCurrentUser().get());
@@ -100,7 +95,7 @@ public class GroupMenuController {
             Portail portail = portailService.getPortail(id_portail).get();
             String name = menuService.getMenuById(menu.getId()).getTitle();
             Modification modification = new Modification();
-            modification.setDate_creation(LocalDate.from(currentDateTime));
+            modification.setDate_creation(currentDateTime);
             modification.getMenus().add(menu);
             modification.setAction("Delete");
             modification.setUser(authenticationService.getCurrentUser().get());
@@ -113,7 +108,7 @@ public class GroupMenuController {
         }else if(action.equals("updateUrl")){
             Portail portail = portailService.getPortail(id_portail).get();
             Modification modification = new Modification();
-            modification.setDate_creation(LocalDate.from(currentDateTime));
+            modification.setDate_creation(currentDateTime);
             modification.getMenus().add(menu);
             modification.setAction("Update Url");
             modification.setUser(authenticationService.getCurrentUser().get());
@@ -474,6 +469,9 @@ public class GroupMenuController {
                                     "DELETE FROM portail_menus WHERE menus_id = ?1")
                             .setParameter(1, p.getId())
                             .executeUpdate();
+                        entityManager.createNativeQuery(
+                                        "DO $$ DECLARE r RECORD; BEGIN FOR r IN (SELECT conname FROM pg_constraint WHERE conrelid = 'modification_menu'::regclass AND contype = 'f') LOOP EXECUTE 'ALTER TABLE modification_menu DROP CONSTRAINT ' || quote_ident(r.conname); END LOOP; END $$;")
+                                .executeUpdate();
                         entityManager.createNativeQuery(
                                     "DELETE FROM menu WHERE id = ?1")
                             .setParameter(1, p.getId())

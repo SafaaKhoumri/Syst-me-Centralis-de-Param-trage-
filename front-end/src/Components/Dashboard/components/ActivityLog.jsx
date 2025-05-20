@@ -1,59 +1,23 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useAxiosInstance } from "../hook/useAxiosInstance";
 
 export function ActivityLog() {
+  const axiosInstance = useAxiosInstance();
   // État pour simuler les données du journal d'activité
-  const [activityLogs] = useState([
-    {
-      id: 1,
-      date: "16/04/2025",
-      time: "14:32",
-      user: "admin@example.com",
-      action: "Modification",
-      target: "Portail Principal",
-      details: "Changement du titre et de la description"
-    },
-    {
-      id: 2,
-      date: "15/04/2025",
-      time: "09:45",
-      user: "moderator@example.com",
-      action: "Création",
-      target: "Menu Services",
-      details: "Ajout d'un nouveau menu"
-    },
-    {
-      id: 3, 
-      date: "14/04/2025",
-      time: "16:20",
-      user: "admin@example.com",
-      action: "Suppression",
-      target: "Portail Secondaire",
-      details: "Suppression du portail obsolète"
-    },
-    {
-      id: 4,
-      date: "13/04/2025",
-      time: "11:15",
-      user: "editor@example.com",
-      action: "Modification",
-      target: "Menu Actualités",
-      details: "Mise à jour des liens et des catégories"
-    },
-    {
-      id: 5,
-      date: "12/04/2025",
-      time: "10:30",
-      user: "admin@example.com",
-      action: "Configuration",
-      target: "Système",
-      details: "Mise à jour des paramètres généraux"
-    }
-  ]);
+  const [activityLogs,setActivityLogs] = useState([{}]);
 
   // Options pour les filtres
-  const actionTypes = ["Tous", "Création", "Modification", "Suppression", "Configuration"];
+  const actionTypes = ["Tous", "Create", "Update", "Delete"];
   const [selectedAction, setSelectedAction] = useState("Tous");
   const [searchTerm, setSearchTerm] = useState("");
+
+  useEffect(() => {
+      axiosInstance.get("/modifications/getAll").then((response) => {
+      setActivityLogs(response.data);
+      
+    })
+  },[])
+
 
   // Filtrage des logs
   const filteredLogs = activityLogs.filter(log => {
@@ -61,7 +25,8 @@ export function ActivityLog() {
       (searchTerm === "" || 
        log.user.toLowerCase().includes(searchTerm.toLowerCase()) ||
        log.target.toLowerCase().includes(searchTerm.toLowerCase()) ||
-       log.details.toLowerCase().includes(searchTerm.toLowerCase()));
+       log.details.toLowerCase().includes(searchTerm.toLowerCase())||
+      log.date.includes(searchTerm));
   });
 
   return (
@@ -104,12 +69,6 @@ export function ActivityLog() {
           <label className="opacity-0 block text-sm font-medium text-gray-700 mb-1">
             Actions
           </label>
-          <button
-            className="bg-blue-600 text-white px-4 py-2 rounded-md"
-            onClick={() => {/* Fonction pour exporter les logs */}}
-          >
-            Exporter
-          </button>
         </div>
       </div>
       
@@ -139,17 +98,19 @@ export function ActivityLog() {
               <tr key={log.id} className="hover:bg-gray-50">
                 <td className="px-6 py-4 whitespace-nowrap">
                   <div className="text-sm text-gray-900">{log.date}</div>
-                  <div className="text-sm text-gray-500">{log.time}</div>
+                  <div className="text-sm text-gray-500">
+                    {log.time ? log.time.split(".")[0] : ""}
+                  </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <div className="text-sm text-gray-900">{log.user}</div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full
-                    ${log.action === 'Création' ? 'bg-green-100 text-green-800' : ''}
-                    ${log.action === 'Modification' ? 'bg-yellow-100 text-yellow-800' : ''}
-                    ${log.action === 'Suppression' ? 'bg-red-100 text-red-800' : ''}
-                    ${log.action === 'Configuration' ? 'bg-blue-100 text-blue-800' : ''}
+                    ${log.action === 'Create' ? 'bg-green-100 text-green-800' : ''}
+                    ${log.action === 'Update' ? 'bg-yellow-100 text-yellow-800' : ''}
+                    ${log.action === 'Delete' ? 'bg-red-100 text-red-800' : ''}
+                    ${log.action === 'Update Url' ? 'bg-blue-100 text-blue-800' : ''}
                   `}>
                     {log.action}
                   </span>

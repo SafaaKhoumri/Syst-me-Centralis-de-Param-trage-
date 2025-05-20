@@ -13,6 +13,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import javax.naming.directory.ModificationItem;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -42,7 +43,7 @@ public class Modification {
 
     @JsonView(menu_portail_view.AllModification.class)
     @DateTimeFormat(pattern = "yyyy-MM-dd")
-    public LocalDate Date_creation;
+    public LocalDateTime Date_creation;
 
     @JsonView(menu_portail_view.AllModification.class)
     private String description;

@@ -26,14 +26,9 @@ export function Sidebar() {
   const [passwordError, setPasswordError] = useState("");
 
   useEffect(() => {
-    const token = sessionStorage.getItem("token");
-    if (token) {
-      try {
-        setRole(jwtDecode(token).roles[0]);
-      } catch (e) {
-        setRole("");
-      }
-    }
+    axiosInstance.get('/aut/currentUser').then(response => {
+      setRole(response.data.role);
+    })
   }, []);
 
   const sidebarClass = sidebarOpen
@@ -91,7 +86,7 @@ export function Sidebar() {
   };
 
   const handleLogout = () => {
-    sessionStorage.removeItem("token");
+    axiosInstance.post("aut/logout")
     navigate("/");
   };
 
@@ -114,7 +109,7 @@ export function Sidebar() {
                 🗂️ Journal d'activité
               </Link>
             </ul>
-            {role === "ROLE_ADMIN" && (
+            {role === "ADMIN" && (
               <>
                 <ul>
                   <button

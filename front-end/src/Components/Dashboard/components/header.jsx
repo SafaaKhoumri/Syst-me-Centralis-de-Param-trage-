@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import logo from "../../../images/logo.png";
 import { useSidebar } from "./SidebarContext";
-import { jwtDecode } from "jwt-decode";
+import { useAxiosInstance } from "../hook/useAxiosInstance";
 
 // Helper function to generate avatar initials
 function getAvatarInitials(name) {
@@ -22,22 +22,15 @@ export function Header() {
   // where i store the name of the user connected
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
+  const axiosInstance = useAxiosInstance();
 
   // fill the state (user) with the appropriate value
   useEffect(() => {
-    const token = sessionStorage.getItem("token");
-    const role = token? jwtDecode(token).roles[0] : null;
-    if (token) {
-      try {
-        setUser(jwtDecode(token).full_name);
-        setRole(Array.from(role).slice(5));
-      } catch (e) {
-        setUser(null);
-      }
-    }
+   axiosInstance.get('/aut/currentUser').then(response => {
+      setUser(response.data.fullname);
+      setRole(response.data.role);
+    })
   }, []); // Only on mount
-
-  console.log(jwtDecode(sessionStorage.getItem("token")));
   return (
     <>
       <header className="bg-gradient-to-r from-indigo-800 to-indigo-600 text-white h-16 flex items-center px-6 shadow-lg sticky top-0 z-10">
