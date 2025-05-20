@@ -31,6 +31,8 @@ public class DataLoader implements CommandLineRunner {
     AuthenticationService authenticationService;
     @Autowired
     private MenuService menuService;
+    @Autowired
+    RoleRepository roleRepository;
 
     @Override
     public void run(String... args) throws Exception {
@@ -42,6 +44,22 @@ public class DataLoader implements CommandLineRunner {
         utilisateur.setPassword(passwordEncoder.encode("Amine"));
         utilisateur.setRole(Role.ADMIN);
         utilisateurRepo.save(utilisateur);
+
+        com.pfe.backend.Entities.Role importateur = new com.pfe.backend.Entities.Role();
+        importateur.setNom_Role("Importateur");
+        roleRepository.save(importateur);
+
+        com.pfe.backend.Entities.Role transitaire = new com.pfe.backend.Entities.Role();
+        transitaire.setNom_Role("Transitaire");
+        roleRepository.save(transitaire);
+
+        com.pfe.backend.Entities.Role douanier = new com.pfe.backend.Entities.Role();
+        douanier.setNom_Role("Douanier");
+        roleRepository.save(douanier);
+
+        com.pfe.backend.Entities.Role administrateur = new com.pfe.backend.Entities.Role();
+        administrateur.setNom_Role("Administrateur");
+        roleRepository.save(administrateur);
 
         // Ajouter un portail avec des groupe de menu et des menus dedans
 
