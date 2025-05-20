@@ -1,58 +1,40 @@
-import { useState, useEffect,useRef } from 'react';
-import { ChevronDown, ChevronRight, Pencil, Trash, Plus, Link, FolderOpen, ArrowUp, ArrowDown, MoveVertical } from 'lucide-react';
-import { useAxiosInstance } from '../hook/useAxiosInstance';
+import { useState, useEffect, useRef } from 'react';
+import { useSnackbar } from 'notistack';
+import { useAxiosInstance } from '../../hook/useAxiosInstance';
 import { jwtDecode } from 'jwt-decode';
-import { SnackbarProvider, useSnackbar } from 'notistack';
-import DeleteConfirmationModal from './deleteConfirmatiom';
+import DeleteConfirmationModal from '../deleteConfirmatiom';
+import MenuHeader from './menuHeader';
+import MenuItems from './menuItems';
+import TypeSelectorModal from './typeSelectorModal';
+import MenuEditModal from './menuEditModal';
 
- function MenuStructureView() {
+function MenuStructureView() {
   const axiosInstance = useAxiosInstance();
-  // État pour les portails disponibles
-  const [portails, setPortails] = useState([]);
   const { enqueueSnackbar } = useSnackbar();
+  const [portails, setPortails] = useState([]);
   const [error, setError] = useState(null);
-  // État pour le portail actif
   const [activePortal, setActivePortal] = useState(1);
-  // État pour les menus par portail
   const [allMenus, setAllMenus] = useState({});
   const [showTypeSelector, setShowTypeSelector] = useState(false);
   const [showModal, setShowModal] = useState(false);
-  // Ajout d'une ref pour wrapper le composant scrollable
   const containerRef = useRef(null);
-
-  // New state to track last modified item id
   const [lastModifiedItemId, setLastModifiedItemId] = useState(null);
-
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
-
-  // Refs map for menu items
   const itemRefs = useRef({});
   const scrollPosition = useRef(0);
   const [scrollToItem, setScrollToItem] = useState(false);
-
-  // État pour suivre les éléments dépliés
   const [expandedItems, setExpandedItems] = useState({});
-
   const [modalType, setModalType] = useState('group');
-const [editingItem, setEditingItem] = useState(null);
-const [parentItem, setParentItem] = useState(null);
-const [formData, setFormData] = useState({
-  title: '',
-  url: '',
-  active: true,
-  menuOrder: 1,
-  createdBy: ''
-});
-
-  const [itemfordelete, setItemfordelete] = useState(
-    {
-      id: '',
-      title: '',
-      type: ''
-    }
-  );
-
-  // Ajout des états pour le drag and drop de groupe à groupe
+  const [editingItem, setEditingItem] = useState(null);
+  const [parentItem, setParentItem] = useState(null);
+  const [formData, setFormData] = useState({
+    title: '',
+    url: '',
+    active: true,
+    menuOrder: 1,
+    createdBy: ''
+  });
+  const [itemfordelete, setItemfordelete] = useState({ id: '', title: '', type: '' });
   const [draggedItem, setDraggedItem] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
 
@@ -261,7 +243,7 @@ const [formData, setFormData] = useState({
   
       if (editingItem) {
         savedItem = { ...formData };
-        await axiosInstance.post(`/groupmenu/update/${formData.id}`, savedItem);
+        await axiosInstance.post(`/groupmenu/update/${formData.id}?id_portail=${activePortal}`, savedItem);
         enqueueSnackbar('La modification a bien été réalisée', { variant: 'success' });
         await axiosInstance.get('/groupmenu/getAll').then(response => {
           setAllMenus(response.data);
@@ -403,7 +385,7 @@ const [formData, setFormData] = useState({
   const handleDeleteItem = async (id, parentItems = null) => {
     saveScrollPosition();
     console.log("id est :", id);
-    await axiosInstance.delete(`/groupmenu/delete/${id}`)
+    await axiosInstance.delete(`/groupmenu/delete/${id}?id_portail=${activePortal}`);
     axiosInstance.get('/groupmenu/getAll').then(response => {
       setAllMenus(
         response.data
@@ -450,190 +432,21 @@ const [formData, setFormData] = useState({
     }
   };
 
-
-
-  // Composant récursif pour afficher les menus
-  const MenuItems = ({ items, level = 0, parent = null }) => {
-    const sortedItems = [...items].sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
-    return sortedItems.map(item => (
-      <div
-        key={item.id}
-        className="w-full relative"
-      >
-        <div
-          ref={el => { itemRefs.current[item.id] = el; }}
-          className={`w-full flex items-center py-3 px-2 border-b border-gray-100 ${level === 0 ? 'bg-gray-50' : ''} ${
-            dropTarget && dropTarget.id === item.id ? 'bg-blue-100 border border-blue-400' : ''
-          }`}
-          style={{ paddingLeft: `${(level * 20) + 8}px` }}
-        >
-          {/* Zone de drag dédiée */}
-          <div
-            draggable
-            onDragStart={e => {
-              e.stopPropagation();
-              // Fix universel pour le drag sur tous les navigateurs :
-              e.dataTransfer.setData('text/plain', item.id); // <-- AJOUT OBLIGATOIRE
-              saveScrollPosition();
-              setDraggedItem(item);
-              setDropTarget(null);
-              console.log("Drag start item:", item);
-              setTimeout(() => {
-                if (scrollToItem) {
-                  const element = itemRefs.current[lastModifiedItemId];
-                  if (element && element.scrollIntoView) {
-                    element.scrollIntoView({ behavior: 'auto', block: 'center' });
-                  }
-                } else if (containerRef.current) {
-                  // Restaure la position précédente
-                  containerRef.current.scrollTop = scrollPosition.current;
-                }
-              }, 100);
-            }}
-            onDragOver={e => {
-              if (item.sous_menus) {
-                e.preventDefault();
-                setDropTarget(item);
-              }
-              const container = containerRef.current;
-              const { clientY } = e;
-              const { top, bottom } = container.getBoundingClientRect();
-              const scrollZone = 40;
-              if (clientY - top < scrollZone) {
-                container.scrollTop -= 10;
-              } else if (bottom - clientY < scrollZone) {
-                container.scrollTop += 10;
-              }
-            }}
-            onDragLeave={() => setDropTarget(null)}
-            onDrop={e => {
-              e.preventDefault();
-              if (draggedItem && item.sous_menus) {
-                moveItemToGroup(draggedItem, item);
-              }
-              setDropTarget(null);
-            }}
-            className="cursor-move mr-2 flex items-center select-none"
-            title="Déplacer"
-            tabIndex={-1}
-            style={{ minWidth: 32, minHeight: 32, justifyContent: 'center' }}
-          >
-            <MoveVertical size={18} />
-          </div>
-          {item.sous_menus ? (
-            <button
-              onClick={e => { e.stopPropagation(); toggleExpand(item.id); }}
-              className="mr-2 text-gray-500"
-              tabIndex={-1}
-            >
-              {expandedItems[item.id] ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
-            </button>
-          ) : (
-            <Link size={18} className="mr-2 text-gray-500" />
-          )}
-          <div className="flex-grow">
-            <div className="font-medium text-gray-800">
-              {item.title}
-              <span className="ml-2 text-xs text-gray-500">(Ordre: {item.menuOrder || 'Non défini'})</span>
-            </div>
-            {item.url && <div className="text-xs text-gray-500">URL: {item.url}</div>}
-            {item.createdBy && (
-              <div className="text-xs text-gray-500">
-                Créé par: {typeof item.createdBy === 'object'
-                  ? (item.createdBy.full_name || item.createdBy.nom || JSON.stringify(item.createdBy))
-                  : item.createdBy}
-                {item.active && <span className="text-green-600">| Actif</span>}
-              </div>
-            )}
-          </div>
-          <div className="flex items-center space-x-2">
-            <button
-              onClick={e => { e.stopPropagation(); moveItemUp(item, parent); }}
-              className="p-1 text-blue-500 hover:bg-blue-100 rounded"
-              title="Déplacer vers le haut"
-              tabIndex={-1}
-            >
-              <ArrowUp size={16} />
-            </button>
-            <button
-              onClick={e => { e.stopPropagation(); moveItemDown(item, parent); }}
-              className="p-1 text-blue-500 hover:bg-blue-100 rounded"
-              title="Déplacer vers le bas"
-              tabIndex={-1}
-            >
-              <ArrowDown size={16} />
-            </button>
-            <button
-              onClick={e => { e.stopPropagation(); handleEditItem(item, item.url ? 'menu' : 'group'); }}
-              className="p-1 text-blue-500 hover:bg-blue-100 rounded"
-              tabIndex={-1}
-            >
-              <Pencil size={16} />
-            </button>
-            <button
-              onClick={e => { e.stopPropagation(); setItemfordelete({id:item.id,title:item.title,type:item.url?"menu":"groupe de menu"}); setShowDeleteConfirmation(true); setLastModifiedItemId(item.id); }}
-              className="p-1 text-red-500 hover:bg-red-100 rounded"
-              tabIndex={-1}
-            >
-              <Trash size={16} />
-            </button>
-            {item.sous_menus && (
-              <button
-                onClick={e => { e.stopPropagation(); handleAddClick(item); }}
-                className="p-1 text-green-600 hover:bg-green-100 rounded"
-                title="Ajouter un élément"
-                tabIndex={-1}
-              >
-                <Plus size={16} />
-              </button>
-            )}
-          </div>
-        </div>
-        {item.sous_menus && expandedItems[item.id] && (
-          <div className="w-full">
-            <MenuItems items={item.sous_menus} level={level + 1} parent={item} />
-          </div>
-        )}
-      </div>
-    ));
-  };
-
   return (
     <div className="w-full max-w-6xl mx-auto bg-white rounded-md shadow-sm">
-      {/* En-tête */}
-      <div className="flex justify-between items-center p-4 border-b">
-        <div className="text-lg font-semibold">Structure des Menus</div>
-        
-        <div className="flex items-center">
-          <div className="relative">
-            <select
-              value={activePortal}
-              onChange={(e) => setActivePortal(Number(e.target.value))}
-              className="appearance-none border rounded-md px-4 py-2 pr-8 bg-white"
-            >
-              {portails.map(portail => (
-                <option key={portail.id} value={portail.id}>
-                  {portail.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={16} className="absolute right-2 top-3 text-gray-500 pointer-events-none" />
-          </div>
-          
-          <button 
-            onClick={() => handleAddClick()}
-            className="ml-4 px-4 py-2 bg-green-600 text-white rounded-md flex items-center"
-          >
-            <Plus size={16} className="mr-1" /> Ajouter Groupe Menu
-          </button>
-        </div>
-      </div>
+      <MenuHeader
+        activePortal={activePortal}
+        setActivePortal={setActivePortal}
+        portails={portails}
+        handleAddClick={handleAddClick}
+      />
 
-      {/* Corps avec la liste des menus */}
-      <div className="w-full"
-      ref={containerRef}
+      <div
+        className="w-full"
+        ref={containerRef}
         style={{ maxHeight: '70vh', overflowY: 'auto' }}
-        onDragOver={e => {
+        onDragOver={
+            e => {
           // Scroll auto si la souris est proche du haut ou du bas
           const container = containerRef.current;
           const { top, bottom } = container.getBoundingClientRect();
@@ -643,10 +456,33 @@ const [formData, setFormData] = useState({
           } else if (bottom - e.clientY < scrollZone) {
             container.scrollTop += 10;
           }
-        }}
-      > 
+        }
+        }
+      >
         {allMenus[activePortal] && allMenus[activePortal].length > 0 ? (
-          <MenuItems items={allMenus[activePortal]} />
+          <MenuItems
+            items={allMenus[activePortal]}
+            level={0}
+            parent={null}
+            expandedItems={expandedItems}
+            toggleExpand={toggleExpand}
+            moveItemUp={moveItemUp}
+            moveItemDown={moveItemDown}
+            handleEditItem={handleEditItem}
+            setItemfordelete={setItemfordelete}
+            setShowDeleteConfirmation={setShowDeleteConfirmation}
+            handleAddClick={handleAddClick}
+            itemRefs={itemRefs}
+            dropTarget={dropTarget}
+            draggedItem={draggedItem}
+            setDraggedItem={setDraggedItem}
+            setDropTarget={setDropTarget}
+            moveItemToGroup={moveItemToGroup}
+            lastModifiedItemId={lastModifiedItemId}
+            scrollToItem={scrollToItem}
+            containerRef={containerRef}
+            saveScrollPosition={saveScrollPosition}
+          />
         ) : (
           <div className="p-6 text-center text-gray-500">
             Aucun menu pour ce portail. Ajoutez un groupe de menu pour commencer.
@@ -654,117 +490,22 @@ const [formData, setFormData] = useState({
         )}
       </div>
 
-      {/* Modal pour sélectionner le type (menu ou groupe) */}
-      {showTypeSelector && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-md">
-            <h3 className="text-lg font-semibold mb-4">
-              Choisir le type d'élément à ajouter
-            </h3>
-            
-            <div className="grid grid-cols-2 gap-4 mt-4">
-              <button
-                onClick={() => selectItemType('group')}
-                className="flex flex-col items-center justify-center p-4 border rounded-lg hover:bg-blue-50"
-              >
-                <FolderOpen size={36} className="text-blue-600 mb-2" />
-                <span className="font-medium">Groupe de menus</span>
-                <span className="text-xs text-gray-500 mt-1">Sans URL, peut contenir d'autres éléments</span>
-              </button>
-              
-              <button
-                onClick={() => selectItemType('menu')}
-                className="flex flex-col items-center justify-center p-4 border rounded-lg hover:bg-blue-50"
-              >
-                <Link size={36} className="text-green-600 mb-2" />
-                <span className="font-medium">Menu simple</span>
-                <span className="text-xs text-gray-500 mt-1">Avec URL, élément final</span>
-              </button>
-            </div>
-            
-            <div className="mt-6 flex justify-end">
-              <button
-                onClick={() => setShowTypeSelector(false)}
-                className="px-4 py-2 border rounded-md text-gray-700 hover:bg-gray-100"
-              >
-                Annuler
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <TypeSelectorModal
+        show={showTypeSelector}
+        onCancel={() => setShowTypeSelector(false)}
+        onSelect={selectItemType}
+      />
 
-      {/* Modal pour ajouter/modifier un menu */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-md">
-            <h3 className="text-lg font-semibold mb-4">
-              {editingItem ? 'Modifier' : 'Ajouter'} un {modalType === 'menu' ? 'menu' : 'groupe de menus'}
-            </h3>
-            
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Titre
-                </label>
-                <input
-                  type="text"
-                  value={formData.title}
-                  onChange={(e) => setFormData({...formData, title: e.target.value})}
-                  className="w-full border rounded-md px-3 py-2"
-                />
-              </div>
-              
-              {modalType === 'menu' && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    URL
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.url}
-                    onChange={(e) => setFormData({...formData, url: e.target.value})}
-                    className="w-full border rounded-md px-3 py-2"
-                  />
-                </div>
-              )}
-              
-              
-              
-              {modalType === 'group' && (
-                <div className="flex items-center">
-                  <input
-                    type="checkbox"
-                    id="active"
-                    checked={formData.active || false}
-                    onChange={(e) => setFormData({...formData, active: e.target.checked})}
-                    className="mr-2"
-                  />
-                  <label htmlFor="active" className="text-sm text-gray-700">
-                    Actif
-                  </label>
-                </div>
-              )}
-            </div>
-            
-            <div className="mt-6 flex justify-end space-x-3">
-              <button
-                onClick={() => setShowModal(false)}
-                className="px-4 py-2 border rounded-md text-gray-700 hover:bg-gray-100"
-              >
-                Annuler
-              </button>
-              <button
-                onClick={handleSaveItem}
-                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-              >
-                Enregistrer
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* Modal de confirmation de suppression */}
+      <MenuEditModal
+        show={showModal}
+        modalType={modalType}
+        editingItem={editingItem}
+        formData={formData}
+        setFormData={setFormData}
+        onSave={handleSaveItem}
+        onCancel={() => setShowModal(false)}
+      />
+
       {showDeleteConfirmation && (
         <DeleteConfirmationModal
           isOpen={showDeleteConfirmation}
@@ -774,17 +515,8 @@ const [formData, setFormData] = useState({
           itemType={itemfordelete.type}
         />
       )}
-      
-      
     </div>
   );
-
 }
 
-export default function MenuStructureViewWithSnackbar() {
-  return (
-    <SnackbarProvider maxSnack={3}>
-      <MenuStructureView />
-    </SnackbarProvider>
-  );
-}
+export default MenuStructureView;

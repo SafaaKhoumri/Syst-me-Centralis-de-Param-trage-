@@ -2,7 +2,7 @@ import React from "react";
 import { DashboardHeader } from "./dashboardHeader";
 import { StatisticsCards } from "./statisticsCards";
 import { PortailsTable } from "./PortailsTable";
-import  MenuStructureViewWithSnackbar  from "./MenuStructureView";
+import  MenuStructureViewWithSnackbar  from "./menuStructureViewWithSnackbar";
 export function Dashboard(){
     return(
         <>
