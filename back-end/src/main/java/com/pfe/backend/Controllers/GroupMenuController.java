@@ -5,10 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pfe.backend.Entities.*;
 import com.pfe.backend.Repositories.UtilisateurRepo;
-import com.pfe.backend.Service.GroupMenuService;
-import com.pfe.backend.Service.MenuService;
-import com.pfe.backend.Service.PortailService;
-import com.pfe.backend.Service.UtilisateurService;
+import com.pfe.backend.Service.*;
 //import com.pfe.backend.auth.AuthenticationService;
 import com.pfe.backend.auth.AuthenticationService;
 import com.pfe.backend.views.menu_portail_view;
@@ -22,6 +19,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import javax.swing.text.html.parser.Entity;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Stream;
 
@@ -39,6 +38,8 @@ public class GroupMenuController {
     MenuService menuService;
     @Autowired
     private EntityManager entityManager;
+    @Autowired
+    ModificationService modificationService;
 
     @PostMapping("/add")
     public ResponseEntity<?> add(@RequestBody GroupMenu groupMenu ,@RequestParam(required = false) Long id_portail) {
@@ -79,8 +80,53 @@ public class GroupMenuController {
         return groupMenuService.getGroupMenuById(id).get();
     }
 
+    private void modification(String old_name,Menu menu,Long id_portail,String action){
+        LocalDateTime currentDateTime = LocalDateTime.now();
+        if(action.equals("update")) {
+            Portail portail = portailService.getPortail(id_portail).get();
+            Modification modification = new Modification();
+            modification.setDate_creation(LocalDate.from(currentDateTime));
+            modification.getMenus().add(menu);
+            modification.setAction("Update");
+            modification.setUser(authenticationService.getCurrentUser().get());
+            modification.setPortails(List.of(portail));
+            modification.setDescription("modifier le menu de " + old_name + " par " + menu.getTitle());
+            modification.setPortails(List.of(portail));
+            modification.setMenu_name(menu.getTitle());
+            modification.setPortail_name(portail.getNom());
+            modificationService.addModification(modification);
+        }
+        else if(action.equals("delete")){
+            Portail portail = portailService.getPortail(id_portail).get();
+            String name = menuService.getMenuById(menu.getId()).getTitle();
+            Modification modification = new Modification();
+            modification.setDate_creation(LocalDate.from(currentDateTime));
+            modification.getMenus().add(menu);
+            modification.setAction("Delete");
+            modification.setUser(authenticationService.getCurrentUser().get());
+            modification.setPortails(List.of(portail));
+            modification.setDescription("supprimer le menu " + name);
+            modification.setPortails(List.of(portail));
+            modification.setMenu_name(menu.getTitle());
+            modification.setPortail_name(portail.getNom());
+            modificationService.addModification(modification);
+        }else if(action.equals("updateUrl")){
+            Portail portail = portailService.getPortail(id_portail).get();
+            Modification modification = new Modification();
+            modification.setDate_creation(LocalDate.from(currentDateTime));
+            modification.getMenus().add(menu);
+            modification.setAction("Update Url");
+            modification.setUser(authenticationService.getCurrentUser().get());
+            modification.setPortails(List.of(portail));
+            modification.setDescription("modifer le url du " + old_name +" par " + menu.getUrl());
+            modification.setMenu_name(menu.getTitle());
+            modification.setPortail_name(portail.getNom());
+            modificationService.addModification(modification);
+        }
+    }
+
     @PostMapping("/update/{id}")
-    public ResponseEntity<?> Update(@PathVariable Long id, @RequestBody Object groupMenu){
+    public ResponseEntity<?> Update(@PathVariable Long id, @RequestBody Object groupMenu,@RequestParam Long id_portail){
         ObjectMapper mapper = new ObjectMapper();
         Map<String, Object> menuMap = mapper.convertValue(groupMenu, new TypeReference<Map<String, Object>>() {});
 
@@ -93,13 +139,25 @@ public class GroupMenuController {
             groupMenuService.addGroupMenu(groupMenu1);
         }else{
             Menu menu1=menuService.getMenuById(id);
-            menu1.setTitle(String.valueOf(menuMap.get("title")));
-            menu1.setUrl(String.valueOf(menuMap.get("url")));
-            menuService.add(menu1);
+            if(!menu1.getUrl().equals(menuMap.get("url"))){
+                String old_url = menu1.getUrl();
+                menu1.setUrl(String.valueOf(menuMap.get("url")));
+                modification(old_url,menu1,id_portail,"updateUrl");
+            }
+            if(!menu1.getTitle().equals(menuMap.get("title"))) {
+                String old_name = menu1.getTitle();
+                menu1.setTitle(String.valueOf(menuMap.get("title")));
+                menu1.setUrl(String.valueOf(menuMap.get("url")));
+                modification(old_name, menu1, id_portail, "update");
+                menuService.add(menu1);
+            }
+
         }
 
         return ResponseEntity.ok("ok");
     }
+
+
 
     @JsonView(menu_portail_view.getAllGroupMenu_to_frontend.class)
     @GetMapping("getall")
@@ -220,6 +278,8 @@ public class GroupMenuController {
         return ResponseEntity.ok("ok");
     }
 
+
+
     @PostMapping("/movedown")
     public ResponseEntity<?> movedown(@RequestBody Object menu){
         ObjectMapper mapper = new ObjectMapper();
@@ -334,6 +394,15 @@ public class GroupMenuController {
                 }
 
 
+            }else{
+                List<GroupMenu> groupMenus = groupMenuService.getAllGroupMenu()
+                        .stream().filter(p -> p.getParent() == null).toList();
+
+                for (int i = groupMenus.indexOf(groupMenu); i < groupMenus.size(); i++) {
+                    GroupMenu g = groupMenus.get(i);
+                    g.setMenuOrder(g.getMenuOrder() - 1);
+                    groupMenuService.addGroupMenu(g);
+                }
             }
             groupMenu1.setParent(groupMenuService.getGroupMenuById(map.get("newParentId").longValue()).get());
             groupMenu1.setMenuOrder(parent.getSous_menus().size()+1);
@@ -361,7 +430,7 @@ public class GroupMenuController {
     }
 
     @Transactional
-    protected void recursiveDelete(Long id) {
+    protected void recursiveDelete(Long id,Long portail_id) {
         AbstractMenu menu;
         try {
             menu = groupMenuService.getGroupMenuById(id).orElseThrow();
@@ -392,9 +461,11 @@ public class GroupMenuController {
             if (!groupMenu.getSous_menus().isEmpty()) {
                 for (AbstractMenu p : groupMenu.getSous_menus()) {
                     if (p instanceof GroupMenu) {
-                        recursiveDelete(p.getId());
+                        recursiveDelete(p.getId(),portail_id);
 
                     } else {
+                        Portail portail=portailService.getPortail(portail_id).get();
+                        modification(null,(Menu)p,portail.getId(),"delete");
                         entityManager.createNativeQuery(
                                     "DELETE FROM menu_portails WHERE menu_id = ?1")
                             .setParameter(1, p.getId())
@@ -412,6 +483,7 @@ public class GroupMenuController {
             }
         }
 
+
         // On supprime la relation après la récursion
         entityManager.createNativeQuery(
                         "DELETE FROM portail_group_menu WHERE group_menu_id = ?1")
@@ -421,121 +493,22 @@ public class GroupMenuController {
                         "DELETE FROM group_menu WHERE id = ?1")
                 .setParameter(1, id)
                 .executeUpdate();
+
     }
 
 
 
     @DeleteMapping("/delete/{id}")
     @Transactional
-    public ResponseEntity<?> delete(@PathVariable Long id) {
+    public ResponseEntity<?> delete(@PathVariable Long id,@RequestParam Long id_portail) {
         // First check if it's a GroupMenu
         System.out.println("id a effacer est : "+id);
         Optional<GroupMenu> groupMenuOptional = groupMenuService.getGroupMenuById(id);
 
         if(groupMenuOptional.isPresent()) {
-//            GroupMenu groupMenuToDelete = groupMenuOptional.get();
-//            System.out.println("Found GroupMenu with id: " + id);
-//
-            try { // Step 1: Remove this GroupMenu from all Portail entities
-                    recursiveDelete(id);
-//                entityManager.createNativeQuery(
-//                                "DELETE FROM portail_group_menu p " +
-//                                        "USING group_menu g " +
-//                                        "WHERE p.group_menu_id = g.id " +
-//                                        "AND g.parent_id = ?1"
-//                        )
-//                        .setParameter(1, id)
-//                        .executeUpdate();
-//
-//
-//                entityManager.createNativeQuery(
-//                                "DELETE FROM group_menu WHERE parent_id = ?1")
-//                        .setParameter(1, id)
-//                        .executeUpdate();
-//
-//
-//
-//                entityManager.createNativeQuery(
-//                                "DELETE FROM portail_group_menu WHERE group_menu_id = ?1")
-//                        .setParameter(1, id)
-//                        .executeUpdate();
-//
-//                // Step 2: Remove this GroupMenu from parent GroupMenu sous_menus
-//                entityManager.createNativeQuery(
-//                                "DELETE FROM groupe_menu_sous_menus WHERE sous_menu_id = ?1")
-//                        .setParameter(1, id)
-//                        .executeUpdate();
-//
-//                // Step 3: Remove all children from this GroupMenu's sous_menus
-//                entityManager.createNativeQuery(
-//                                "DELETE FROM groupe_menu_sous_menus WHERE groupe_menu_id = ?1")
-//                        .setParameter(1, id)
-//                        .executeUpdate();
-//
-//                // Step 4: Remove role associations
-//                entityManager.createNativeQuery(
-//                                "DELETE FROM group_menu_role WHERE group_menu_id = ?1")
-//                        .setParameter(1, id)
-//                        .executeUpdate();
-//
-//
-//
-//                entityManager.createNativeQuery(
-//                                "DELETE FROM menu_portails m " +
-//                                        "USING menu me " +
-//                                        "WHERE m.menu_id = me.id " +
-//                                        "AND me.groupe_menu_id = ?1"
-//                        )
-//                        .setParameter(1, id)
-//                        .executeUpdate();
-//
-//                entityManager.createNativeQuery(
-//                                "DELETE FROM portail_menus m " +
-//                                        "USING menu me " +
-//                                        "WHERE m.menus_id  = me.id " +
-//                                        "AND me.groupe_menu_id = ?1"
-//                        )
-//                        .setParameter(1, id)
-//                        .executeUpdate();
-//
-//                entityManager.createNativeQuery(
-//                                "DELETE FROM groupe_menu_sous_menus g " +
-//                                        "USING menu me " +
-//                                        "WHERE g.sous_menu_id = me.id " +
-//                                        "AND me.groupe_menu_id = ?1"
-//                        )
-//                        .setParameter(1, id)
-//                        .executeUpdate();
-//                // This handles the foreign key constraint from the menu table
-//                entityManager.createNativeQuery(
-//                                "DELETE FROM menu WHERE  groupe_menu_id = ?1")
-//                        .setParameter(1, id)
-//                        .executeUpdate();
-//
-//                // Step 6: Also handle any other GroupMenu entities referencing this as parent
-//
-//                entityManager.createNativeQuery(
-//                                "DELETE FROM groupe_menu_sous_menus g " +
-//                                        "USING group_menu gr " +
-//                                        "WHERE g.groupe_menu_id = gr.id " +
-//                                        "AND gr.parent_id = ?1"
-//                        )
-//                        .setParameter(1, id)
-//                        .executeUpdate();
-//
-//                // Step 7: Finally delete the GroupMenu itself
-//                entityManager.createNativeQuery(
-//                                "DELETE FROM group_menu WHERE id = ?1")
-//                        .setParameter(1, id)
-//                        .executeUpdate();
-//
-//                // Step 3: Remove all children from this GroupMenu's sous_menus
-//
-//
-//                // Make sure to clear the persistence context to avoid stale references
-//
-//                entityManager.clear();
-//                groupMenuService.deleteGroupMenuById(id);
+
+            try {
+                    recursiveDelete(id,id_portail);
 
                 return ResponseEntity.ok("Le groupe menu a été supprimé avec succès");
             } catch (Exception e) {
@@ -546,11 +519,16 @@ public class GroupMenuController {
         } else {
             try {
                 Menu menu= menuService.getMenuById(id);
-                for(int i=menu.getGroupeMenu().getSous_menus().indexOf(menu);i<menu.getGroupeMenu().getSous_menus().size();i++){
-                    menu.getGroupeMenu().getSous_menus().get(i).setMenuOrder(menu.getGroupeMenu().getSous_menus().get(i).getMenuOrder()-1);
-                    menuService.add((Menu)menu.getGroupeMenu().getSous_menus().get(i));
-                }
+                Portail portail=portailService.getPortail(id_portail).get();
+                modification(null,menu,portail.getId(),"delete");
 
+                for(int i=menu.getGroupeMenu().getSous_menus().indexOf(menu);i<menu.getGroupeMenu().getSous_menus().size();i++) {
+                    menu.getGroupeMenu().getSous_menus().get(i).setMenuOrder(menu.getGroupeMenu().getSous_menus().get(i).getMenuOrder() - 1);
+                    menuService.add((Menu) menu.getGroupeMenu().getSous_menus().get(i));
+                }
+                entityManager.createNativeQuery(
+                                "DO $$ DECLARE r RECORD; BEGIN FOR r IN (SELECT conname FROM pg_constraint WHERE conrelid = 'modification_menu'::regclass AND contype = 'f') LOOP EXECUTE 'ALTER TABLE modification_menu DROP CONSTRAINT ' || quote_ident(r.conname); END LOOP; END $$;")
+                        .executeUpdate();
                 entityManager.createNativeQuery(
                                 "DELETE FROM menu_portails WHERE menu_id = ?1")
                         .setParameter(1, id)
@@ -564,6 +542,7 @@ public class GroupMenuController {
                                 "DELETE FROM menu WHERE id = ?1")
                         .setParameter(1, id)
                         .executeUpdate();
+
 
                 // Clear persistence context
                 entityManager.clear();

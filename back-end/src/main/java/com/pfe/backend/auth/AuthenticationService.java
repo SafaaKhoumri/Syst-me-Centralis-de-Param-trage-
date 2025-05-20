@@ -6,6 +6,7 @@ import com.pfe.backend.config.JwtService;
 import com.pfe.backend.token.Token;
 import com.pfe.backend.token.TokenRepository;
 import com.pfe.backend.token.TokenType;
+import com.pfe.backend.user.Role;
 import com.pfe.backend.user.User;
 import com.pfe.backend.user.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;

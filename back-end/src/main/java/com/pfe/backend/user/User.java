@@ -2,13 +2,8 @@ package com.pfe.backend.user;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.pfe.backend.token.Token;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+
 import java.util.Collection;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -32,6 +27,7 @@ public class User implements UserDetails {
   private String fullname;
   private String cin;
   private String matricule;
+  @Column(unique = true)
   private String email;
   private String password;
 

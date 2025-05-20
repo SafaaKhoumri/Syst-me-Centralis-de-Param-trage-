@@ -2,12 +2,10 @@ package com.pfe.backend.Controllers;
 
 import com.fasterxml.jackson.annotation.JsonView;
 import com.pfe.backend.Entities.*;
-import com.pfe.backend.Repositories.MenuRepository;
 import com.pfe.backend.Service.GroupMenuService;
 import com.pfe.backend.Service.MenuService;
 import com.pfe.backend.Service.ModificationService;
 import com.pfe.backend.Service.PortailService;
-import com.pfe.backend.auth.AuthenticationController;
 import com.pfe.backend.auth.AuthenticationService;
 import com.pfe.backend.views.menu_portail_view;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,10 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/menu")
@@ -51,7 +46,7 @@ public class MenuController {
 
         //tracer l'ajout de ce menu dans la table Modification
         Modification modification=new Modification();
-        modification.setMenus(menu);
+        modification.getMenus().add(menu);
         LocalDateTime currentDateTime = LocalDateTime.now();
         modification.setDate_creation(LocalDate.from(currentDateTime));
         modification.setUser(authenticationService.getCurrentUser().get());
