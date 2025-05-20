@@ -293,7 +293,7 @@ function MenuStructureView() {
         };
   
         if (modalType === 'menu') {
-          await axiosInstance.post('/menu/add', savedItem).then(response => {
+          await axiosInstance.post(`/menu/add?id_portail=${activePortal}`, savedItem).then(response => {
             enqueueSnackbar("le menu est bien ajouté", { variant: 'success' });
           });
         } else if (modalType === 'group' && savedItem.parent === null) {
