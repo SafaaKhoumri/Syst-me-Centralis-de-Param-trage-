@@ -38,7 +38,7 @@ public class MenuController {
     }
     @PostMapping("/add")
     @JsonView(menu_portail_view.withGroupMenu.class)
-    public ResponseEntity<?> add(@RequestBody Menu menu){
+    public ResponseEntity<?> add(@RequestBody Menu menu,Long id_portail){
 
         menu.setCreePar(authenticationService.getCurrentUser().get());
         Menu m=menuService.add(menu);
@@ -48,9 +48,11 @@ public class MenuController {
         Modification modification=new Modification();
         modification.getMenus().add(menu);
         LocalDateTime currentDateTime = LocalDateTime.now();
-        modification.setDate_creation(LocalDate.from(currentDateTime));
+        modification.setDate_creation(currentDateTime);
         modification.setUser(authenticationService.getCurrentUser().get());
         modification.setAction("Create");
+        modification.setMenu_name(menu.getTitle());
+        modification.setPortail_name(portailService.getPortail(id_portail).get().getNom());
         for(Portail portail : menu.getPortails()){
             Portail p= portailService.getPortail(portail.getId()).get();
             p.getMenus().add(menu);
@@ -73,22 +75,6 @@ public class MenuController {
     @GetMapping("/getById/{id}")
     public Menu getById(@PathVariable Long id){
         return menuService.getMenuById(id);
-    }
-
-    @PostMapping("/update/{id}")
-    public ResponseEntity<Menu> Update(@PathVariable Long id, @RequestBody Menu menu){
-        Menu menu1=menuService.getMenuById(id);
-        menu1.setTitle(menu.getTitle());
-        menu1.setUrl(menu.getUrl());
-        menu1.setRole(menu.getRole());
-        menu1.setGroupeMenu(menu.getGroupeMenu());
-        menu1.setPortails(menu.getPortails());
-        menu1.setActif(menu.getActif());
-        menu1.setCreePar(authenticationService.getCurrentUser().get());
-        menu1.setMenuOrder(menu.getMenuOrder());
-        menu1.setRole(menu.getRole());
-        menuService.add(menu1);
-        return ResponseEntity.ok(menu1);
     }
 
     @DeleteMapping("/delete/{id}")
