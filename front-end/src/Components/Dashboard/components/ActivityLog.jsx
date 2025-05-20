@@ -69,12 +69,6 @@ export function ActivityLog() {
           <label className="opacity-0 block text-sm font-medium text-gray-700 mb-1">
             Actions
           </label>
-          <button
-            className="bg-blue-600 text-white px-4 py-2 rounded-md"
-            onClick={() => {/* Fonction pour exporter les logs */}}
-          >
-            Exporter
-          </button>
         </div>
       </div>
       

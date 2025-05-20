@@ -53,13 +53,12 @@ const LoginPage = () => {
           {
             headers: {
               'Content-Type': 'application/json'
-            }
+            },
+            withCredentials: true 
           }
         );
         
         // Handle successful response
-        sessionStorage.setItem('token', response.data.access_token);
-        console.log('Token:', sessionStorage.getItem('token'));
         navigate('/homepage');
         
       } catch (error) {
@@ -129,9 +128,7 @@ const LoginPage = () => {
                     <label htmlFor="password" className="block text-sm font-medium text-gray-700">
                       Mot de passe
                     </label>
-                    <a href="#" className="text-xs font-medium text-blue-800 hover:text-blue-700">
-                      Mot de passe oublié?
-                    </a>
+                   
                   </div>
                   <input
                     id="password"
@@ -147,18 +144,6 @@ const LoginPage = () => {
                   {errors.password && (
                     <p className="mt-1 text-sm text-red-600">{errors.password}</p>
                   )}
-                </div>
-
-                <div className="flex items-center mb-6">
-                  <input
-                    id="remember-me"
-                    name="remember-me"
-                    type="checkbox"
-                    className="h-4 w-4 text-blue-800 focus:ring-blue-500 border-gray-300 rounded"
-                  />
-                  <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700">
-                    Se souvenir de moi
-                  </label>
                 </div>
 
                 <button

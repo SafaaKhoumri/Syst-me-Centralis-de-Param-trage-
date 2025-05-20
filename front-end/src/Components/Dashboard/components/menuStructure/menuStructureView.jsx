@@ -37,6 +37,7 @@ function MenuStructureView() {
   const [itemfordelete, setItemfordelete] = useState({ id: '', title: '', type: '' });
   const [draggedItem, setDraggedItem] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
 
   const saveScrollPosition = () => {
     if (containerRef.current) {
@@ -55,12 +56,6 @@ function MenuStructureView() {
   },[allMenus])
 
   useEffect(() => {
-    // Vérifier si un token existe avant de faire la requête
-    const token = sessionStorage.getItem('token');
-    if (!token) {
-      setError('Aucun token trouvé. Veuillez vous connecter.');
-      return;
-    }
 
     // Faire la requête pour récupérer les portails
     axiosInstance.get('/Portail/getAll')
@@ -72,8 +67,10 @@ function MenuStructureView() {
       });
     axiosInstance.get('/groupmenu/getAll').then(response => {
       setAllMenus(response.data);
-    
     });
+    axiosInstance.get('/aut/currentUser').then(response => {
+      setCurrentUser(response.data);
+    })
   }, [axiosInstance]);
 
   // Fonction pour trier les menus par ordre
@@ -187,7 +184,7 @@ function MenuStructureView() {
         url: '',
         active: true,
         menuOrder: nextOrder,
-        createdBy: jwtDecode(sessionStorage.getItem('token')).full_name
+        createdBy: currentUser ? currentUser.email : ''
       });
       setShowModal(true);
     } else {
@@ -216,7 +213,7 @@ function MenuStructureView() {
       url: type === 'menu' ? '/' : '',
       active: true,
       menuOrder: nextOrder,
-      createdBy: jwtDecode(sessionStorage.getItem('token')).full_name
+      createdBy: currentUser ? currentUser.email : ''
     });
     setShowTypeSelector(false);
     setShowModal(true);

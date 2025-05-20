@@ -9,7 +9,7 @@ const createAxiosInstance = (navigate) => {
   });
 
   // Intercepter chaque requête
-  axiosInstance.interceptors.request.use(
+ /* axiosInstance.interceptors.request.use(
     (config) => {
       const token = sessionStorage.getItem('token');
       if (token) {
@@ -38,7 +38,7 @@ const createAxiosInstance = (navigate) => {
       }
       return Promise.reject(error);
     }
-  );
+  );*/
 
   return axiosInstance;
 };
