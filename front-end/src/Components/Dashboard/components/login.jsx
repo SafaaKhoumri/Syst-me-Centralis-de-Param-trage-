@@ -57,8 +57,21 @@ const LoginPage = () => {
           }
         );
         
-        // Handle successful response
+        // Store the token
         sessionStorage.setItem('token', response.data.access_token);
+        
+        // Store user information based on backend response
+        // D'après le fichier DataLoader.java, nous savons que les utilisateurs ont un attribut "fullname"
+        if (response.data.user) {
+          sessionStorage.setItem('userName', response.data.user.fullname || response.data.user.name || response.data.user.fullName);
+          sessionStorage.setItem('userRole', response.data.user.role || 'Utilisateur');
+        } else {
+          // If no user object is returned, extract username from email
+          const emailUsername = formData.email.split('@')[0]; // Get only the part before @
+          sessionStorage.setItem('userName', emailUsername);
+          sessionStorage.setItem('userRole', 'Utilisateur');
+        }
+        
         console.log('Token:', sessionStorage.getItem('token'));
         navigate('/homepage');
         

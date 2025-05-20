@@ -1,28 +1,20 @@
 package com.pfe.backend.auth;
 
-
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pfe.backend.config.JwtService;
 import com.pfe.backend.token.Token;
 import com.pfe.backend.token.TokenRepository;
 import com.pfe.backend.token.TokenType;
 import com.pfe.backend.user.User;
 import com.pfe.backend.user.UserRepository;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
 import java.util.Optional;
 
 @Service
@@ -39,8 +31,8 @@ public class AuthenticationService {
   public AuthenticationResponse register(RegisterRequest request) {
     var user = User.builder()
         .fullname(request.getFullname())
-            .matricule(request.getMatricule())
-            .cin(request.getCin())
+        .matricule(request.getMatricule())
+        .cin(request.getCin())
         .email(request.getEmail())
         .password(passwordEncoder.encode(request.getPassword()))
         .role(request.getRole())
@@ -57,9 +49,7 @@ public class AuthenticationService {
     authenticationManager.authenticate(
         new UsernamePasswordAuthenticationToken(
             request.getEmail(),
-            request.getPassword()
-        )
-    );
+            request.getPassword()));
     var user = repository.findByEmail(request.getEmail())
         .orElseThrow();
     var jwtToken = jwtService.generateToken(user);
@@ -91,10 +81,10 @@ public class AuthenticationService {
     });
     tokenRepository.saveAll(validUserTokens);
   }
+
   public Optional<User> getCurrentUser() {
     Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
     return userRepository.findByEmail(authentication.getName());
   }
-
 
 }
