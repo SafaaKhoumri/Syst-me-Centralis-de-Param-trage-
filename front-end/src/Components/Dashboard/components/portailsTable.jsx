@@ -81,33 +81,66 @@ export function PortailsTable({ refreshTrigger, onEdit, onDelete }) {
     setShowModal(true);
   };
 
-  // Fonction pour supprimer un portail
+  // Fonction pour gérer l'édition d'un portail
+  const handleEdit = (portal) => {
+    if (onEdit) {
+      onEdit(portal);
+    } else {
+      console.warn("Fonction onEdit non fournie au composant PortailsTable");
+    }
+  };
+
+  // Fonction pour supprimer un portail - CORRIGÉE
   const handleDelete = async (portalId) => {
     try {
       const token = sessionStorage.getItem('token');
       
-      const response = await fetch(`http://localhost:8085/Portail/${portalId}`, {
+      if (!token) {
+        throw new Error('Authentification requise');
+      }
+      
+      // Vérification de l'URL correcte et affichage pour débogage
+      const deleteUrl = `http://localhost:8085/Portail/${portalId}`;
+      console.log("Tentative de suppression à l'URL:", deleteUrl);
+      
+      const response = await fetch(deleteUrl, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
         }
       });
       
+      console.log("Statut de la réponse:", response.status);
+      
       if (response.ok) {
+        console.log("Suppression réussie du portail ID:", portalId);
         // Supprimer le portail de l'état local
-        setPortails(portails.filter(portal => portal.id !== portalId));
+        setPortails(prevPortails => prevPortails.filter(portal => portal.id !== portalId));
         setConfirmDelete(null);
         
         // Notifier le parent si la fonction onDelete est fournie
         if (onDelete) {
           onDelete(portalId);
         }
+        
+        // Message de succès
+        alert("Le portail a été supprimé avec succès.");
       } else {
-        throw new Error(`Erreur HTTP: ${response.status}`);
+        // Tenter de lire le message d'erreur du serveur
+        let errorMessage = `Erreur HTTP: ${response.status}`;
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.message || errorMessage;
+        } catch (e) {
+          // Si la réponse n'est pas du JSON, on garde le message d'erreur par défaut
+        }
+        
+        throw new Error(errorMessage);
       }
     } catch (error) {
       console.error("Erreur lors de la suppression du portail:", error);
-      alert("Erreur lors de la suppression du portail. Veuillez réessayer.");
+      alert(`Erreur lors de la suppression du portail: ${error.message}`);
     }
   };
 
@@ -211,9 +244,7 @@ export function PortailsTable({ refreshTrigger, onEdit, onDelete }) {
             <button
               onClick={() => {
                 onClose();
-                if (onEdit && portal) {
-                  onEdit(portal);
-                }
+                handleEdit(portal);
               }}
               className="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600 transition duration-300"
             >
@@ -252,7 +283,7 @@ export function PortailsTable({ refreshTrigger, onEdit, onDelete }) {
               Annuler
             </button>
             <button
-              onClick={onConfirm}
+              onClick={() => onConfirm()}
               className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition duration-300"
             >
               Supprimer
@@ -300,7 +331,7 @@ export function PortailsTable({ refreshTrigger, onEdit, onDelete }) {
               <Eye size={18} />
             </button>
             <button 
-              onClick={() => onEdit && onEdit(portal)} 
+              onClick={() => handleEdit(portal)} 
               className="text-green-600 hover:text-green-800 transition-colors"
               title="Modifier"
             >

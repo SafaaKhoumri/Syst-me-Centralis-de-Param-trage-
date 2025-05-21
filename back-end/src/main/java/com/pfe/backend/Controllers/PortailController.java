@@ -3,17 +3,12 @@ package com.pfe.backend.Controllers;
 import com.fasterxml.jackson.annotation.JsonView;
 import com.pfe.backend.Entities.Portail;
 import com.pfe.backend.Entities.Role;
-
 import com.pfe.backend.Repositories.PortailRepository;
 import com.pfe.backend.Repositories.RoleRepository;
-
 import com.pfe.backend.Service.PortailService;
 import com.pfe.backend.auth.AuthenticationService;
-
 import com.pfe.backend.user.User;
 import com.pfe.backend.views.menu_portail_view;
-import io.jsonwebtoken.Claims;
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

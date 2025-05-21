@@ -36,7 +36,7 @@ export function AddPortail({ action, onSuccess }) {
         
         if (rolesResponse.ok) {
           const rolesData = await rolesResponse.json();
-          console.log("Rôles récupérés:", rolesData); // Log pour déboguer
+          console.log("Rôles récupérés:", rolesData);
           setRoles(rolesData);
         } else {
           console.error('Erreur lors de la récupération des rôles');
@@ -73,7 +73,7 @@ export function AddPortail({ action, onSuccess }) {
     setFormData({ ...formData, nom: nouveauNom });
     
     // Vérifier si le nom existe déjà
-    if (portailsExistants.some(portail => portail.nom.toLowerCase() === nouveauNom.toLowerCase()) && nouveauNom !== '') {
+    if (portailsExistants.some(portail => portail.name && portail.name.toLowerCase() === nouveauNom.toLowerCase()) && nouveauNom !== '') {
       setNomError("Ce nom de portail existe déjà");
     } else {
       setNomError("");
@@ -82,7 +82,8 @@ export function AddPortail({ action, onSuccess }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+    console.log("Submit triggered");
+
     // Réinitialiser les états de soumission
     setSubmitError("");
     setSubmitSuccess(false);
@@ -96,7 +97,7 @@ export function AddPortail({ action, onSuccess }) {
     }
     
     // Vérifier si le nom existe déjà avant de soumettre
-    if (portailsExistants.some(portail => portail.nom.toLowerCase() === formData.nom.toLowerCase())) {
+    if (portailsExistants.some(portail => portail.name && portail.name.toLowerCase() === formData.nom.toLowerCase())) {
       setNomError("Ce nom de portail existe déjà");
       setIsSubmitting(false);
       return;
@@ -110,6 +111,7 @@ export function AddPortail({ action, onSuccess }) {
     }
     
     console.log("Données soumises:", formData);
+    console.log("Démarrage de la soumission");
 
     try {
       const token = sessionStorage.getItem('token');
@@ -123,7 +125,9 @@ export function AddPortail({ action, onSuccess }) {
       // Préparation du payload selon le format attendu par l'API
       const payload = {
         nom: formData.nom,
-        role: formData.utilisateurs // Assurez-vous que cela correspond à ce que le backend attend
+        role: formData.utilisateurs.map(role => ({
+          id: role.id
+        }))
       };
       
       console.log("Payload envoyé:", payload);
@@ -137,8 +141,12 @@ export function AddPortail({ action, onSuccess }) {
         body: JSON.stringify(payload),
       });
 
-      const responseData = await response.json().catch(() => null);
-      console.log("Réponse du serveur:", responseData);
+      // Attendre la réponse complète avant de continuer
+      const responseData = await response.json().catch(() => {
+        return { message: "Erreur de parsing de la réponse" };
+      });
+      
+      console.log("Réponse du serveur:", response.status, responseData);
       
       if (response.ok) {
         console.log('Portail ajouté avec succès');
@@ -157,13 +165,14 @@ export function AddPortail({ action, onSuccess }) {
         }, 2000);
       } else {
         console.error('Erreur lors de l\'ajout du portail', responseData);
-        setSubmitError(responseData?.message || "Erreur lors de l'ajout du portail");
+        setSubmitError(responseData?.message || `Erreur ${response.status}: ${response.statusText}`);
       }
     } catch (error) {
       console.error('Erreur réseau:', error);
       setSubmitError("Erreur réseau: impossible de connecter au serveur");
     } finally {
       setIsSubmitting(false);
+      console.log("Fin de la soumission, isSubmitting:", isSubmitting);
     }
   };
 
@@ -253,7 +262,7 @@ export function AddPortail({ action, onSuccess }) {
                       className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none bg-white"
                       onChange={(e) => {
                         if (e.target.value) {
-                          console.log("Valeur sélectionnée:", e.target.value); // Log pour déboguer
+                          console.log("Valeur sélectionnée:", e.target.value);
                           ajouterUtilisateur(e.target.value);
                           e.target.value = '';
                         }
