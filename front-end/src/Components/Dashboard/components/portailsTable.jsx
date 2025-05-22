@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Search, Eye, Edit, Trash2, AlertCircle } from "lucide-react";
 
-export function PortailsTable({ refreshTrigger, onEdit, onDelete }) {
+export function PortailsTable({ refreshTrigger, onEdit, onDelete, onUpdate }) {
   const [portails, setPortails] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -9,6 +9,7 @@ export function PortailsTable({ refreshTrigger, onEdit, onDelete }) {
   const [showModal, setShowModal] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [isUpdating, setIsUpdating] = useState(false);
 
   // Fonction pour récupérer les portails depuis l'API
   useEffect(() => {
@@ -90,6 +91,49 @@ export function PortailsTable({ refreshTrigger, onEdit, onDelete }) {
     }
   };
 
+  // Fonction pour mettre à jour un portail
+  const handleUpdate = async (portalId, updatedData) => {
+    setIsUpdating(true);
+    try {
+      const token = sessionStorage.getItem('token');
+      
+      const response = await fetch(`http://localhost:8085/Portail/update/${portalId}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(updatedData)
+      });
+      
+      if (response.ok) {
+        const updatedPortal = await response.json();
+        
+        // Mettre à jour le portail dans l'état local
+        setPortails(portails.map(portal => 
+          portal.id === portalId 
+            ? { ...portal, name: updatedPortal.nom, roles: updatedPortal.role }
+            : portal
+        ));
+        
+        // Notifier le parent si la fonction onUpdate est fournie
+        if (onUpdate) {
+          onUpdate(updatedPortal);
+        }
+        
+        return { success: true, data: updatedPortal };
+      } else {
+        const errorText = await response.text();
+        throw new Error(`Erreur HTTP: ${response.status} - ${errorText}`);
+      }
+    } catch (error) {
+      console.error("Erreur lors de la mise à jour du portail:", error);
+      return { success: false, error: error.message };
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
   // Fonction pour supprimer un portail
   const handleDelete = async (portalId) => {
     try {
@@ -111,12 +155,16 @@ export function PortailsTable({ refreshTrigger, onEdit, onDelete }) {
         if (onDelete) {
           onDelete(portalId);
         }
+        
+        // Afficher un message de succès
+        alert("Portail supprimé avec succès !");
       } else {
-        throw new Error(`Erreur HTTP: ${response.status}`);
+        const errorText = await response.text();
+        throw new Error(`Erreur HTTP: ${response.status} - ${errorText}`);
       }
     } catch (error) {
       console.error("Erreur lors de la suppression du portail:", error);
-      alert("Erreur lors de la suppression du portail. Veuillez réessayer.");
+      alert(`Erreur lors de la suppression du portail: ${error.message}`);
     }
   };
 
@@ -161,11 +209,11 @@ export function PortailsTable({ refreshTrigger, onEdit, onDelete }) {
           
           <div className="px-6 py-4">
             <div className="bg-blue-50 rounded-lg p-4 mb-4">
-              <h4 className="text-lg font-semibold text-blue-800 mb-2">{portal.name}</h4>
+              <h4 className="text-lg font-semibold text-blue-800 mb-2">{portal.nom || portal.name}</h4>
               <p className="text-sm text-gray-600">ID: {portal.id}</p>
-              <p className="text-sm text-gray-600">Créé le: {formatDate(portal.date)}</p>
+              <p className="text-sm text-gray-600">Créé le: {formatDate(portal.date_creation || portal.date)}</p>
               <p className="text-sm text-gray-600">
-                Créé par: {portal.createdBy || "Non spécifié"}
+                Créé par: {portal.utilisateur?.fullname || portal.createdBy || "Non spécifié"}
               </p>
             </div>
 
@@ -173,7 +221,19 @@ export function PortailsTable({ refreshTrigger, onEdit, onDelete }) {
               <div className="bg-gray-50 rounded-lg p-4">
                 <h5 className="font-medium text-gray-800 mb-2">Rôles associés</h5>
                 <div className="flex flex-wrap gap-2">
-                  {portal.roles && portal.roles.length > 0 ? (
+                  {portal.role && portal.role.length > 0 ? (
+                    Array.isArray(portal.role) ? (
+                      portal.role.map((role, index) => (
+                        <span key={index} className="px-3 py-1 rounded-full bg-blue-100 text-blue-800">
+                          {typeof role === 'string' ? role : (role.nom_role || role.nom || 'Rôle')}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-800">
+                        {portal.role} rôle(s)
+                      </span>
+                    )
+                  ) : portal.roles && portal.roles.length > 0 ? (
                     Array.isArray(portal.roles) ? (
                       portal.roles.map((role, index) => (
                         <span key={index} className="px-3 py-1 rounded-full bg-blue-100 text-blue-800">
@@ -223,8 +283,9 @@ export function PortailsTable({ refreshTrigger, onEdit, onDelete }) {
                 handleEdit(portal);
               }}
               className="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600 transition duration-300"
+              disabled={isUpdating}
             >
-              Modifier
+              {isUpdating ? 'Mise à jour...' : 'Modifier'}
             </button>
             <button
               onClick={onClose}
@@ -240,6 +301,14 @@ export function PortailsTable({ refreshTrigger, onEdit, onDelete }) {
 
   // Modal de confirmation de suppression
   const DeleteConfirmationModal = ({ portal, onCancel, onConfirm }) => {
+    const [isDeleting, setIsDeleting] = useState(false);
+
+    const handleConfirm = async () => {
+      setIsDeleting(true);
+      await onConfirm();
+      setIsDeleting(false);
+    };
+
     return (
       <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center z-50">
         <div className="relative bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
@@ -255,14 +324,16 @@ export function PortailsTable({ refreshTrigger, onEdit, onDelete }) {
             <button
               onClick={onCancel}
               className="px-4 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 transition duration-300"
+              disabled={isDeleting}
             >
               Annuler
             </button>
             <button
-              onClick={onConfirm}
+              onClick={handleConfirm}
               className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition duration-300"
+              disabled={isDeleting}
             >
-              Supprimer
+              {isDeleting ? 'Suppression...' : 'Supprimer'}
             </button>
           </div>
         </div>
