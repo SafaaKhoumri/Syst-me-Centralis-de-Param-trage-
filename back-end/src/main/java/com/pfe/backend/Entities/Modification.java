@@ -38,7 +38,11 @@ public class Modification {
 
     @JsonView(menu_portail_view.AllModification.class)
     @ManyToMany
-
+    @JoinTable(
+            name = "modification_portails",
+            joinColumns = @JoinColumn(name = "modification_id", foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT)),
+            inverseJoinColumns = @JoinColumn(name = "portails_id", foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
+    )
     private List<Portail> portails=new ArrayList<>();
 
     @JsonView(menu_portail_view.AllModification.class)

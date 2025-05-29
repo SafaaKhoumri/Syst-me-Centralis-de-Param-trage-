@@ -5,7 +5,7 @@ export default function DeleteConfirmationModal({
   isOpen, 
   onClose, 
   onConfirm, 
-  type,
+
   itemName ,
   itemType
 }) {

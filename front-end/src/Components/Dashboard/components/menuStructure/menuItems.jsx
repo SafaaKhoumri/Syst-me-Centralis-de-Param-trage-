@@ -26,7 +26,7 @@ export default function MenuItems({
   const sortedItems = [...items].sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
 
   return sortedItems.map(item => (
-    (item.active === true || item.actif === true) && (
+     
       <div key={item.id} className="w-full relative">
         <MenuItemRow
           item={item}
@@ -79,6 +79,6 @@ export default function MenuItems({
           </div>
         )}
       </div>
-    )
+    
   ));
 }

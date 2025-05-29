@@ -41,6 +41,12 @@ public class MenuController {
     public ResponseEntity<?> add(@RequestBody Menu menu,Long id_portail){
 
         menu.setCreePar(authenticationService.getCurrentUser().get());
+        if(menu.getTitle().isEmpty() || menu.getUrl().isEmpty()){
+            System.out.println("Menu to be added: " + menu);
+            return ResponseEntity.badRequest().body("there is no title or url for this menu");
+
+        }
+
         Menu m=menuService.add(menu);
         StringBuilder s= new StringBuilder(new String());
 
@@ -52,9 +58,9 @@ public class MenuController {
         modification.setUser(authenticationService.getCurrentUser().get());
         modification.setAction("Create");
         modification.setMenu_name(menu.getTitle());
-        modification.setPortail_name(portailService.getPortail(id_portail).get().getNom());
+        modification.setPortail_name(portailService.getPortail(id_portail).getNom());
         for(Portail portail : menu.getPortails()){
-            Portail p= portailService.getPortail(portail.getId()).get();
+            Portail p= portailService.getPortail(portail.getId());
             p.getMenus().add(menu);
             modification.getPortails().add(p);
             portailService.savePortail(p);

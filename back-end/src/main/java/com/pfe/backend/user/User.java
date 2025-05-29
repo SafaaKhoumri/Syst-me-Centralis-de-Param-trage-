@@ -1,7 +1,9 @@
 package com.pfe.backend.user;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonView;
 import com.pfe.backend.token.Token;
+import com.pfe.backend.views.menu_portail_view;
 import jakarta.persistence.*;
 
 import java.util.Collection;
@@ -24,6 +26,7 @@ public class User implements UserDetails {
   @Id
   @GeneratedValue
   private Integer id;
+  @JsonView(menu_portail_view.PortailView.class)
   private String fullname;
   private String cin;
   private String matricule;

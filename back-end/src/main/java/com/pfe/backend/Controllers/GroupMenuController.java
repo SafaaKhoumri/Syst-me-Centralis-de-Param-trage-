@@ -38,8 +38,11 @@ public class GroupMenuController {
 
     @PostMapping("/add")
     public ResponseEntity<?> add(@RequestBody GroupMenu groupMenu ,@RequestParam(required = false) Long id_portail) {
+        if(groupMenu.getTitle().isEmpty()){
+            return ResponseEntity.badRequest().body("there is no title for this group menu");
+        }
         groupMenu.setCreePar(authenticationService.getCurrentUser().get());
-        System.out.println("ok");
+        System.out.println(id_portail);
 
         try {
             //check if the object in the request body have parent
@@ -54,14 +57,16 @@ public class GroupMenuController {
                 groupMenu.setParent(parent);
                 groupMenuService.addGroupMenu(groupMenu);
                 groupMenuService.addGroupMenu(parent);
-                Portail p=portailService.getPortail(id_portail).get();
+                Portail p=portailService.getPortail(id_portail);
                 p.getGroupMenu().add(groupMenu);
                 portailService.savePortail(p);
                 return ResponseEntity.ok("ok");//save our update
             }else{
-                Portail portail=portailService.getPortail(id_portail).get();
-                portail.getGroupMenu().add(groupMenu);
+                Portail portail=portailService.getPortail(id_portail);
                 GroupMenu saved = groupMenuService.addGroupMenu(groupMenu);
+                portail.getGroupMenu().add(saved);
+                portailService.savePortail(portail);
+
             return ResponseEntity.ok(saved);}
         } catch (Exception e) {
             System.out.println(e.getMessage());
@@ -78,7 +83,7 @@ public class GroupMenuController {
     private void modification(String old_name,Menu menu,Long id_portail,String action){
         LocalDateTime currentDateTime = LocalDateTime.now();
         if(action.equals("update")) {
-            Portail portail = portailService.getPortail(id_portail).get();
+            Portail portail = portailService.getPortail(id_portail);
             Modification modification = new Modification();
             modification.setDate_creation(currentDateTime);
             modification.getMenus().add(menu);
@@ -92,7 +97,7 @@ public class GroupMenuController {
             modificationService.addModification(modification);
         }
         else if(action.equals("delete")){
-            Portail portail = portailService.getPortail(id_portail).get();
+            Portail portail = portailService.getPortail(id_portail);
             String name = menuService.getMenuById(menu.getId()).getTitle();
             Modification modification = new Modification();
             modification.setDate_creation(currentDateTime);
@@ -106,7 +111,7 @@ public class GroupMenuController {
             modification.setPortail_name(portail.getNom());
             modificationService.addModification(modification);
         }else if(action.equals("updateUrl")){
-            Portail portail = portailService.getPortail(id_portail).get();
+            Portail portail = portailService.getPortail(id_portail);
             Modification modification = new Modification();
             modification.setDate_creation(currentDateTime);
             modification.getMenus().add(menu);
@@ -124,13 +129,9 @@ public class GroupMenuController {
     public ResponseEntity<?> Update(@PathVariable Long id, @RequestBody Object groupMenu,@RequestParam Long id_portail){
         ObjectMapper mapper = new ObjectMapper();
         Map<String, Object> menuMap = mapper.convertValue(groupMenu, new TypeReference<Map<String, Object>>() {});
-
-//        System.out.println("titre d'element a modifier est : "+menuMap.get("title"));
-//        System.out.println("id d'element a modifier est : "+id);
         if(!menuMap.containsKey("url")){
             GroupMenu groupMenu1=groupMenuService.getGroupMenuById(id).get();
             groupMenu1.setTitle(String.valueOf(menuMap.get("title")));
-            groupMenu1.setActif(Boolean.valueOf(String.valueOf(menuMap.get("active"))));
             groupMenuService.addGroupMenu(groupMenu1);
         }else{
             Menu menu1=menuService.getMenuById(id);
@@ -165,19 +166,20 @@ public class GroupMenuController {
     public Map<Object , List<Map<Object,Object>>> getAll() {
         Map<Object , List<Map<Object,Object>>> data=new HashMap<>();
 
-        List<Map<Object,Object>> Listportail=new ArrayList<>();
+        List<Map<Object,Object>> Listportail;
         for(Portail p:portailService.getAllPortail()){
+            Listportail=new ArrayList<>();
             if(p.getGroupMenu().isEmpty()){
                 data.put(p.getId(),null);
                 continue;
             };
         for(GroupMenu g:p.getGroupMenu()){
+
             Map<Object,Object> groupMenuMap=new HashMap<>();
             if(g.getParent()==null){
             groupMenuMap.put("id",g.getId());
             groupMenuMap.put("title",g.getTitle());
             groupMenuMap.put("createdBy",g.getCreePar().getFullname());
-            groupMenuMap.put("active",g.getActif());
             groupMenuMap.put("menuOrder",g.getMenuOrder());
             groupMenuMap.put("sous_menus",g.getSous_menus());
             Listportail.add(groupMenuMap);}
@@ -192,7 +194,7 @@ public class GroupMenuController {
 
 
     @PostMapping("/moveup")
-    public ResponseEntity<?> moveup(@RequestBody Object menu){
+    public ResponseEntity<?> moveup(@RequestBody Object menu,@RequestParam Long id_portail){
         ObjectMapper mapper = new ObjectMapper();
         final int tmp;
         int changeOrder;
@@ -230,7 +232,7 @@ public class GroupMenuController {
                     System.out.println(e.getMessage());
                 }
             }else if(!menuMap.containsKey("parent")) {
-                List<GroupMenu> groupMenu = groupMenuService.getAllGroupMenu().stream().filter(g->g.getParent()==null).toList();
+                List<GroupMenu> groupMenu = portailService.getPortail(id_portail).getGroupMenu().stream().filter(g->g.getParent()==null).toList(); //groupMenuService.getAllGroupMenu().stream().filter(g->g.getParent()==null).toList();
                 GroupMenu groupMenuTarget=groupMenu.stream().filter(g->g.getId()==((Number) menuMap.get("id")).longValue()).findFirst().get();
                 tmp = groupMenuTarget.getMenuOrder();
                 try {
@@ -276,7 +278,7 @@ public class GroupMenuController {
 
 
     @PostMapping("/movedown")
-    public ResponseEntity<?> movedown(@RequestBody Object menu){
+    public ResponseEntity<?> movedown(@RequestBody Object menu,@RequestParam Long id_portail){
         ObjectMapper mapper = new ObjectMapper();
         final int tmp;
         int changeOrder;
@@ -314,7 +316,7 @@ public class GroupMenuController {
                 }
             }
             else if(!menuMap.containsKey("parent")) {
-                List<GroupMenu> groupMenu = groupMenuService.getAllGroupMenu().stream().filter(g->g.getParent()==null).toList();
+                List<GroupMenu> groupMenu = portailService.getPortail(id_portail).getGroupMenu().stream().filter(g->g.getParent()==null).toList();
                 GroupMenu groupMenuTarget=groupMenu.stream().filter(g->g.getId()==((Number) menuMap.get("id")).longValue()).findFirst().get();
                 tmp = groupMenuTarget.getMenuOrder();
                 try {
@@ -435,8 +437,7 @@ public class GroupMenuController {
         if(menu instanceof GroupMenu){
             GroupMenu groupMenu = (GroupMenu) menu;
             if(groupMenu.getParent() == null) {
-                List<GroupMenu> groupMenus = groupMenuService.getAllGroupMenu()
-                        .stream().filter(p -> p.getParent() == null).toList();
+                List<GroupMenu> groupMenus = portailService.getPortail(portail_id).getGroupMenu().stream().filter(g->g.getParent()==null).toList();;
 
                 for (int i = groupMenus.indexOf(groupMenu); i < groupMenus.size(); i++) {
                     GroupMenu g = groupMenus.get(i);
@@ -459,7 +460,7 @@ public class GroupMenuController {
                         recursiveDelete(p.getId(),portail_id);
 
                     } else {
-                        Portail portail=portailService.getPortail(portail_id).get();
+                        Portail portail=portailService.getPortail(portail_id);
                         modification(null,(Menu)p,portail.getId(),"delete");
                         entityManager.createNativeQuery(
                                     "DELETE FROM menu_portails WHERE menu_id = ?1")
@@ -517,7 +518,7 @@ public class GroupMenuController {
         } else {
             try {
                 Menu menu= menuService.getMenuById(id);
-                Portail portail=portailService.getPortail(id_portail).get();
+                Portail portail=portailService.getPortail(id_portail);
                 modification(null,menu,portail.getId(),"delete");
 
                 for(int i=menu.getGroupeMenu().getSous_menus().indexOf(menu);i<menu.getGroupeMenu().getSous_menus().size();i++) {

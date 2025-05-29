@@ -11,4 +11,8 @@ public interface PortailRepository extends JpaRepository <Portail ,Long> {
 
     List<Portail> findByGroupMenu(GroupMenu groupMenu);
     public List<Portail> findByMenus(Menu menu);
+    public List<Portail> findByUtilisateurId(Long utilisateurId);
+    public List<Portail> findByNomContainingIgnoreCase(String nom);
+    public boolean existsByNom(String nom);
+    public boolean existsByNomAndIdNot(String nom, Long id);
 }

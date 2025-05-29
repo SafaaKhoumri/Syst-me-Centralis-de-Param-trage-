@@ -48,7 +48,7 @@ const LoginPage = () => {
         console.log('Tentative de connexion avec:', formData);
         
         // Make sure we're sending the data as a JSON object with explicit headers
-        const response = await axios.post('http://localhost:8085/aut/authenticate', 
+        const response = await axios.post('http://localhost:8086/aut/authenticate', 
           formData,
           {
             headers: {

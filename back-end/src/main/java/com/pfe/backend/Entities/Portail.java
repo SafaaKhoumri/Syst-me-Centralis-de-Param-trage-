@@ -21,37 +21,44 @@ import java.util.List;
 public class Portail {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
-    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.PortailView.class})
+    @JsonView({ menu_portail_view.withoutGroupMenu.class, menu_portail_view.MenuWithoutGroupMenu.class,
+            menu_portail_view.PortailView.class })
 
     private Long id;
 
-    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.PortailView.class , menu_portail_view.AllModification.class})
+    @JsonView({ menu_portail_view.withoutGroupMenu.class, menu_portail_view.PortailView.class,
+            menu_portail_view.AllModification.class })
     private String nom;
 
-    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.PortailView.class})
+    @JsonView({ menu_portail_view.withoutGroupMenu.class, menu_portail_view.PortailView.class })
     private LocalDateTime date_creation;
 
     @ManyToOne
-    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.PortailView.class})
+    @JsonView({ menu_portail_view.withoutGroupMenu.class, menu_portail_view.PortailView.class })
     private User utilisateur;
 
-    @ManyToMany
-    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.PortailView.class})
+    @ManyToMany( fetch = FetchType.EAGER)
+    @JsonView({ menu_portail_view.withoutGroupMenu.class, menu_portail_view.PortailView.class })
+    @JoinTable(
+            name = "portail_role",
+            joinColumns = @JoinColumn(name = "portail_id"),
+            inverseJoinColumns = @JoinColumn(name = "role_id")
+    )
     private List<Role> role = new ArrayList<>();
 
-    @JsonView({menu_portail_view.withGroupMenu.class , menu_portail_view.PortailView.class})
-    @ManyToMany(fetch = FetchType.EAGER , cascade = CascadeType.REMOVE)
+    @JsonView({ menu_portail_view.withGroupMenu.class, menu_portail_view.PortailView.class })
+    @ManyToMany(fetch = FetchType.EAGER, cascade = CascadeType.REMOVE)
     @JoinTable(name = "portail_group_menu", joinColumns = @JoinColumn(name = "portail_id"), inverseJoinColumns = @JoinColumn(name = "group_menu_id"))
     private List<GroupMenu> groupMenu = new ArrayList<>();
 
-    @JsonView({menu_portail_view.PortailView.class})
+    @JsonView({ menu_portail_view.PortailView.class })
     @ManyToMany(cascade = CascadeType.REMOVE)
     private List<Menu> menus = new ArrayList<>();
-
 
     public List<Menu> getMenus() {
         return menus;
     }
+
     public void setMenus(List<Menu> menus) {
         this.menus = menus;
     }

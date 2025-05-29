@@ -96,7 +96,7 @@ export default function MenuItemRow({
             Créé par: {typeof item.createdBy === 'object'
               ? (item.createdBy.full_name || item.createdBy.nom || JSON.stringify(item.createdBy))
               : item.createdBy}
-            {(item.active || item.actif) && <span className="text-green-600">| Actif</span>}
+            
           </div>
         )}
       </div>

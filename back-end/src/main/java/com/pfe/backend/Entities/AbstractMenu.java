@@ -23,8 +23,6 @@ public abstract class AbstractMenu {
     @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.PortailView.class , menu_portail_view.getAllGroupMenu_to_frontend.class})
     private Long id;
 
-    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.getAllGroupMenu_to_frontend.class})
-    private Boolean actif;
 
     @ManyToOne
     @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.getAllGroupMenu_to_frontend.class})
@@ -40,9 +38,6 @@ public abstract class AbstractMenu {
         return id;
     }
 
-    public Boolean getActif() {
-        return actif;
-    }
 
     public User getCreePar() {
         return creePar;
@@ -56,9 +51,6 @@ public abstract class AbstractMenu {
         this.id = id;
     }
 
-    public void setActif(Boolean actif) {
-        this.actif = actif;
-    }
 
     public void setCreePar(User cree_par) {
         this.creePar = cree_par;

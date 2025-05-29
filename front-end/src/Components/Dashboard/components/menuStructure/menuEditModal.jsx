@@ -39,20 +39,6 @@ export default function MenuEditModal({
               />
             </div>
           )}
-          {modalType === 'group' && (
-            <div className="flex items-center">
-              <input
-                type="checkbox"
-                id="active"
-                checked={formData.active || false}
-                onChange={(e) => setFormData({...formData, active: e.target.checked})}
-                className="mr-2"
-              />
-              <label htmlFor="active" className="text-sm text-gray-700">
-                Actif
-              </label>
-            </div>
-          )}
         </div>
         <div className="mt-6 flex justify-end space-x-3">
           <button

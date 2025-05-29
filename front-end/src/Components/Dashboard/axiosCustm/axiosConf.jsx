@@ -4,7 +4,7 @@ import axios from 'axios';
 // Créer une instance personnalisée d'axios
 const createAxiosInstance = (navigate) => {
   const axiosInstance = axios.create({
-    baseURL: 'http://localhost:8085', // URL de votre backend
+    baseURL: 'http://localhost:8086', // URL de votre backend
     withCredentials: true // Permettre l'envoi des cookies si nécessaire
   });
 
