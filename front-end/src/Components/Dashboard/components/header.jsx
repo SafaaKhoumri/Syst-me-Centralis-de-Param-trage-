@@ -29,8 +29,8 @@ export function Header() {
    axiosInstance.get('/aut/currentUser').then(response => {
       setUser(response.data.fullname);
       setRole(response.data.role);
-    })
-  }, []); // Only on mount
+    }) 
+  }, []); 
   return (
     <>
       <header className="bg-gradient-to-r from-indigo-800 to-indigo-600 text-white h-16 flex items-center px-6 shadow-lg sticky top-0 z-10">

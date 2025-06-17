@@ -2,6 +2,7 @@ package com.pfe.backend.Controllers;
 
 import com.fasterxml.jackson.annotation.JsonView;
 import com.pfe.backend.Entities.*;
+import com.pfe.backend.Enum.typeValidate;
 import com.pfe.backend.Repositories.PortailRepository;
 import com.pfe.backend.Repositories.RoleRepository;
 import com.pfe.backend.Service.GroupMenuService;
@@ -42,6 +43,8 @@ public class PortailController{
     private GroupMenuService groupMenuService;
     @Autowired
     private ModificationService modificationService;
+    @Autowired
+    private MenuService menuService;
 
     private static final Logger logger = LoggerFactory.getLogger(PortailController.class);
 
@@ -118,37 +121,29 @@ public class PortailController{
             portail.setNom(nom);
             portail.setDate_creation(LocalDateTime.now());
             portail.setUtilisateur(currentUser.get());
+            portail.setIsActive(true);
+            portail.setIsValid(request.get("role_utilisateur").equals("ADJOINT") ? typeValidate.WAITING : typeValidate.VALIDATE);
             portail.setRole(roles);
-
-            // Sauvegarder le portail
             Portail savedPortail = portailService.savePortail(portail);
             logger.info("Portail créé avec succès: {}", savedPortail.getId());
+            if (portail.getIsValid()==typeValidate.VALIDATE) {
 
-            // Tracer l'ajout du portail dans la table Modification
-            Modification modification = new Modification();
-            modification.getPortails().add(savedPortail);
-            LocalDateTime currentDateTime = LocalDateTime.now();
-            modification.setDate_creation(currentDateTime);
-            modification.setUser(currentUser.get());
-            modification.setAction("Create");
-            modification.setPortail_name(savedPortail.getNom());
-            modification.setDescription("Ajout du portail " + savedPortail.getNom());
-            modification.setMenu_name(null);
-            modificationService.addModification(modification);
 
-            // Retourner une réponse formatée cohérente avec getAll
-            Map<String, Object> response = new HashMap<>();
-            response.put("id", savedPortail.getId());
-            response.put("nom", savedPortail.getNom());
-            response.put("name", savedPortail.getNom()); // Ajouter aussi 'name' pour la cohérence
-            response.put("date_creation", savedPortail.getDate_creation());
-            response.put("date", savedPortail.getDate_creation()); // Ajouter aussi 'date' pour la cohérence
-            response.put("role", savedPortail.getRole());
-            response.put("utilisateur", Map.of(
-                    "id", savedPortail.getUtilisateur().getId(),
-                    "fullname", savedPortail.getUtilisateur().getFullname()));
+                // Tracer l'ajout du portail dans la table Modification
+                Modification modification = new Modification();
+                modification.getPortails().add(savedPortail);
+                LocalDateTime currentDateTime = LocalDateTime.now();
+                modification.setDate_creation(currentDateTime);
+                modification.setUser(currentUser.get());
+                modification.setAction("Create");
+                modification.setPortail_name(savedPortail.getNom());
+                modification.setDescription("Ajout du portail " + savedPortail.getNom());
+                modification.setMenu_name(null);
+                modificationService.addModification(modification);
+            }
 
-            return ResponseEntity.ok(response);
+
+            return ResponseEntity.ok("le portail est ajouté avec succès: ");
         } catch (Exception e) {
             logger.error("Erreur lors de l'ajout du portail", e);
             return ResponseEntity.badRequest().body("Erreur lors de l'ajout du portail: " + e.getMessage());
@@ -180,7 +175,7 @@ public class PortailController{
             if (id == null) {
                 portail = portailRepository.findById(id_portail).get();
                 if (portail.getGroupMenu() == null) {
-                    portailService.deletePortail(id_portail);
+                    portail.setIsActive(false);
                 } else {
                     List<GroupMenu> groupMenus = portail.getGroupMenu().stream().filter(g-> g.getParent() == null).toList();
                     for (GroupMenu groupMenu : groupMenus) {
@@ -188,23 +183,9 @@ public class PortailController{
                             for (AbstractMenu sousMenu : groupMenu.getSous_menus()) {
                                 recursiveDelete(id_portail, sousMenu.getId());
                             }
-                            entityManager.createNativeQuery(
-                                            "DELETE FROM portail_group_menu WHERE group_menu_id = ?1")
-                                    .setParameter(1, groupMenu.getId())
-                                    .executeUpdate();
-                            entityManager.createNativeQuery(
-                                            "DELETE FROM group_menu WHERE id = ?1")
-                                    .setParameter(1, groupMenu.getId())
-                                    .executeUpdate();
+                            groupMenu.setActive(false);
                         } else {
-                            entityManager.createNativeQuery(
-                                            "DELETE FROM portail_group_menu WHERE group_menu_id = ?1")
-                                    .setParameter(1, groupMenu.getId())
-                                    .executeUpdate();
-                            entityManager.createNativeQuery(
-                                            "DELETE FROM group_menu WHERE id = ?1")
-                                    .setParameter(1, groupMenu.getId())
-                                    .executeUpdate();
+                            groupMenu.setActive(false);
 
                         }
 
@@ -218,40 +199,13 @@ public class PortailController{
                             for (AbstractMenu sousMenu : groupMenu.getSous_menus()) {
                                 recursiveDelete(id_portail, sousMenu.getId());
                             }
-                            entityManager.createNativeQuery(
-                                            "DELETE FROM portail_group_menu WHERE group_menu_id = ?1")
-                                    .setParameter(1, id)
-                                    .executeUpdate();
-                            entityManager.createNativeQuery(
-                                            "DELETE FROM group_menu WHERE id = ?1")
-                                    .setParameter(1, id)
-                                    .executeUpdate();
+                            groupMenu.setActive(false);
                         } else {
-                            entityManager.createNativeQuery(
-                                            "DELETE FROM portail_group_menu WHERE group_menu_id = ?1")
-                                    .setParameter(1, id)
-                                    .executeUpdate();
-                            entityManager.createNativeQuery(
-                                            "DELETE FROM group_menu WHERE id = ?1")
-                                    .setParameter(1, id)
-                                    .executeUpdate();
+                           groupMenu.setActive(false);
 
                         }
-                    } else{
-
-                        entityManager.createNativeQuery(
-                                        "DELETE FROM menu_portails WHERE menu_id = ?1")
-                                .setParameter(1, id)
-                                .executeUpdate();
-                        entityManager.createNativeQuery(
-                                        "DELETE FROM portail_menus WHERE menus_id = ?1")
-                                .setParameter(1, id)
-                                .executeUpdate();
-
-                        entityManager.createNativeQuery(
-                                        "DELETE FROM menu WHERE id = ?1")
-                                .setParameter(1, id)
-                                .executeUpdate();
+                } else{
+                    menuService.getMenuById(id).setActive(false);
                     }
                 }
 
@@ -265,28 +219,9 @@ public class PortailController{
     public ResponseEntity<?> deletePortail(@PathVariable Long id) {
         Optional<User> currentUser = authenticationService.getCurrentUser();
         Portail portail= portailService.getPortail(id);
-        entityManager.createNativeQuery(
-                        "DO $$ DECLARE r RECORD; BEGIN FOR r IN (SELECT conname FROM pg_constraint WHERE conrelid = 'modification_menu'::regclass AND contype = 'f') LOOP EXECUTE 'ALTER TABLE modification_menu DROP CONSTRAINT ' || quote_ident(r.conname); END LOOP; END $$;")
-                .executeUpdate();
-            System.out.println("oi");
-            recursiveDelete(id,null);
-        entityManager.createNativeQuery(
-                        "DO $$ DECLARE r RECORD; BEGIN FOR r IN (SELECT conname FROM pg_constraint WHERE conrelid = 'modification_portails'::regclass AND contype = 'f') LOOP EXECUTE 'ALTER TABLE modification_portails DROP CONSTRAINT ' || quote_ident(r.conname); END LOOP; END $$;")
-                .executeUpdate();
-
-        entityManager.createNativeQuery(
-                        "DELETE FROM portail_role WHERE portail_id = ?1")
-                .setParameter(1, id)
-                .executeUpdate();
-
-        entityManager.createNativeQuery(
-                        "DELETE FROM portail_group_menu WHERE portail_id = ?1")
-                .setParameter(1, id)
-                .executeUpdate();
-        entityManager.createNativeQuery(
-                        "DELETE FROM portail WHERE id = ?1")
-                .setParameter(1, id)
-                .executeUpdate();
+        portail.setIsActive(false);
+        portailService.savePortail(portail);
+        recursiveDelete(id,null);
         // Tracer suppression du portail dans la table Modification
         Modification modification = new Modification();
         modification.getPortails().add(portail);
@@ -328,21 +263,14 @@ public class PortailController{
 
     }
 
-    @GetMapping
-    public List<Portail> getAllPortails() {
-        return portailRepository.findAll();
-    }
-
-    @GetMapping("/u")
-    public Optional<User> getUser() {
-        return authenticationService.getCurrentUser();
-    }
-
     @GetMapping("/getAll")
     public List<Map<Object, Object>> listPortail() {
         List<Map<Object, Object>> data = new ArrayList<>();
 
         for (Portail p : portailService.getAllPortail()) {
+            if(!p.getIsActive() || p.getIsValid()==typeValidate.REFUSED || p.getIsValid()==typeValidate.WAITING)
+                continue;
+
             Map<Object, Object> portailMap = new HashMap<>();
             portailMap.put("id", p.getId());
             portailMap.put("name", p.getNom());
@@ -356,5 +284,55 @@ public class PortailController{
             data.add(portailMap);
         }
         return data;
+    }
+    @GetMapping("/en-attente")
+    public List<Map<Object, Object>> listPortailEnAttente() {
+        List<Map<Object, Object>> data = new ArrayList<>();
+
+        for (Portail p : portailService.getAllPortail()) {
+            if(!p.getIsActive() || p.getIsValid()!=typeValidate.WAITING)
+                continue;
+
+            Map<Object, Object> portailMap = new HashMap<>();
+            portailMap.put("id", p.getId());
+            portailMap.put("nom", p.getNom());
+            portailMap.put("utilisateur", p.getUtilisateur());
+            portailMap.put("date_creation", p.getDate_creation());
+            data.add(portailMap);
+        }
+        return data;
+    }
+
+    @PostMapping("/valider/{id}")
+    public ResponseEntity<?> validerPortail(@PathVariable Long id) {
+        Portail portail = portailService.getPortail(id);
+        if (portail == null) {
+            return ResponseEntity.notFound().build();
+        }
+        portail.setIsValid(typeValidate.VALIDATE);
+        portailService.savePortail(portail);
+
+        // Tracer la validation du portail dans la table Modification
+        Modification modification = new Modification();
+        modification.getPortails().add(portail);
+        LocalDateTime currentDateTime = LocalDateTime.now();
+        modification.setDate_creation(currentDateTime);
+        modification.setUser(portail.getUtilisateur());
+        modification.setAction("Create");
+        modification.setPortail_name(portail.getNom());
+        modification.setDescription("Ajout du portail " + portail.getNom());
+        modification.setMenu_name(null);
+        modificationService.addModification(modification);
+
+        return ResponseEntity.ok().body("Portail validé avec succès");
+    }
+
+    @PostMapping("/refuser/{id}")
+    public ResponseEntity<?> refuserPortail(@PathVariable Long id) {
+        Portail portail = portailService.getPortail(id);
+        portail.setIsValid(typeValidate.REFUSED);
+        portailService.savePortail(portail);
+
+        return ResponseEntity.ok().body("Portail refusé avec succès");
     }
 }

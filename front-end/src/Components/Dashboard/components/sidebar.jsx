@@ -103,6 +103,15 @@ export function Sidebar() {
             </ul>
           </div>
           <div>
+            <h2 className="text-lg font-medium mb-4">Assistance AI</h2>
+            <ul>
+              <Link className="flex items-center py-2 px-4 rounded hover:bg-indigo-600" to="/homepage/assistantAi">
+                🤖 Assistant
+              </Link>
+            </ul>
+          </div>
+          <br />
+          <div>
             <h2 className="text-lg font-medium mb-4">Configuration</h2>
             <ul>
               <Link className="flex items-center py-2 px-4 rounded hover:bg-indigo-600" to="/homepage/journal">
@@ -117,6 +126,12 @@ export function Sidebar() {
                     onClick={() => { setShowModal(true); setFeedback({ success: null, message: "" }); }}>
                     ➕ Ajouter un utilisateur
                   </button>
+                </ul>
+           
+                 <ul>
+                  <Link className="flex items-center py-2 px-4 rounded hover:bg-indigo-600" to="/homepage/pageValidation">
+                  ✅ Validations
+                  </Link>
                 </ul>
               </>
                 )}

@@ -27,7 +27,11 @@ export default function MenuItemRow({
 }) {
   return (
     <div
-      ref={el => { itemRefs.current[item.id] = el; }}
+      ref={el => {
+                    if (itemRefs && itemRefs.current) {
+                    itemRefs.current[item.id] = el;
+                  }
+          }}
       className={`w-full flex items-center py-3 px-2 border-b border-gray-100 ${level === 0 ? 'bg-gray-50' : ''} ${
         dropTarget && dropTarget.id === item.id ? 'bg-blue-100 border border-blue-400' : ''
       }`}
@@ -48,9 +52,9 @@ export default function MenuItemRow({
             e.preventDefault();
             setDropTarget(item);
           }
-          const container = containerRef.current;
+          const container = containerRef?.current;
           const { clientY } = e;
-          const { top, bottom } = container.getBoundingClientRect();
+          const { top, bottom } = container?.getBoundingClientRect();
           const scrollZone = 40;
           if (clientY - top < scrollZone) {
             container.scrollTop -= 10;
@@ -76,18 +80,18 @@ export default function MenuItemRow({
       </div>
       {item.sous_menus ? (
         <button
-          onClick={e => { e.stopPropagation(); toggleExpand(item.id); }}
+          onClick={e => { e.stopPropagation(); toggleExpand(item.id ? item.id : item.titre); }}
           className="mr-2 text-gray-500"
           tabIndex={-1}
         >
-          {expandedItems[item.id] ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+          {expandedItems?.[item.id] ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
         </button>
       ) : (
         <Link size={18} className="mr-2 text-gray-500" />
       )}
       <div className="flex-grow">
         <div className="font-medium text-gray-800">
-          {item.title}
+          {item.titre || item.title || 'Sans titre'}
           <span className="ml-2 text-xs text-gray-500">(Ordre: {item.menuOrder || 'Non défini'})</span>
         </div>
         {item.url && <div className="text-xs text-gray-500">URL: {item.url}</div>}

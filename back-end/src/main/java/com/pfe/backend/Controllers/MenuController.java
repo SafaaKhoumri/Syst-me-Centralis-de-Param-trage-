@@ -83,11 +83,14 @@ public class MenuController {
         return menuService.getMenuById(id);
     }
 
-    @DeleteMapping("/delete/{id}")
-    public ResponseEntity<?> delete(@PathVariable Long id){
-        menuService.deleteMenu(id);
-        return ResponseEntity.ok("Menu deleted successfully");
-    }
+//    @DeleteMapping("/delete/{id}")
+//    public ResponseEntity<?> delete(@PathVariable Long id){
+//        Menu m =menuService.getMenuById(id);
+//        m.setActive(false);
+//        menuService.add(m);
+//
+//        return ResponseEntity.ok("Menu deleted successfully");
+//    }
 
 
 

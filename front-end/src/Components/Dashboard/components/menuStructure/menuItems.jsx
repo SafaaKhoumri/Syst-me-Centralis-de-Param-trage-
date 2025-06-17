@@ -25,9 +25,9 @@ export default function MenuItems({
 }) {
   const sortedItems = [...items].sort((a, b) => (a.menuOrder || 999) - (b.menuOrder || 999));
 
-  return sortedItems.map(item => (
-     
-      <div key={item.id} className="w-full relative">
+  return sortedItems.map(item =>
+    (item.isActive || item.actif) && (
+      <div key={item.id ? item.id : item.titre} className="w-full relative">
         <MenuItemRow
           item={item}
           level={level}
@@ -79,6 +79,6 @@ export default function MenuItems({
           </div>
         )}
       </div>
-    
-  ));
+    )
+  );
 }

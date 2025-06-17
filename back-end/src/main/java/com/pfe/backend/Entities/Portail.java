@@ -1,6 +1,7 @@
 package com.pfe.backend.Entities;
 
 import com.fasterxml.jackson.annotation.JsonView;
+import com.pfe.backend.Enum.typeValidate;
 import com.pfe.backend.user.User;
 import com.pfe.backend.views.menu_portail_view;
 import jakarta.persistence.*;
@@ -54,6 +55,10 @@ public class Portail {
     @JsonView({ menu_portail_view.PortailView.class })
     @ManyToMany(cascade = CascadeType.REMOVE)
     private List<Menu> menus = new ArrayList<>();
+
+    private boolean isActive = true;
+
+    private typeValidate isValid = typeValidate.WAITING;
 
     public List<Menu> getMenus() {
         return menus;
@@ -109,5 +114,21 @@ public class Portail {
 
     public List<GroupMenu> getGroupMenu() {
         return groupMenu;
+    }
+
+    public boolean getIsActive() {
+        return isActive;
+    }
+
+    public typeValidate getIsValid() {
+        return isValid;
+    }
+
+    public void setIsActive(boolean active) {
+        isActive = active;
+    }
+
+    public void setIsValid(typeValidate valid) {
+        isValid = valid;
     }
 }

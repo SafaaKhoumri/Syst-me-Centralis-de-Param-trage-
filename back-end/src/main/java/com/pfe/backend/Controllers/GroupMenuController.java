@@ -173,7 +173,7 @@ public class GroupMenuController {
                 data.put(p.getId(),null);
                 continue;
             };
-        for(GroupMenu g:p.getGroupMenu()){
+        for(GroupMenu g:p.getGroupMenu().stream().filter(g->g.getIsActive()).toList()){
 
             Map<Object,Object> groupMenuMap=new HashMap<>();
             if(g.getParent()==null){
@@ -182,6 +182,7 @@ public class GroupMenuController {
             groupMenuMap.put("createdBy",g.getCreePar().getFullname());
             groupMenuMap.put("menuOrder",g.getMenuOrder());
             groupMenuMap.put("sous_menus",g.getSous_menus());
+            groupMenuMap.put("isActive",g.getIsActive());
             Listportail.add(groupMenuMap);}
 
 
@@ -204,12 +205,11 @@ public class GroupMenuController {
         if(!menuMap.containsKey("url") ){
             if(menuMap.containsKey("parent")){
 
-                System.out.println(menuMap.get("parent"));
                List<GroupMenu> groupMenu=groupMenuService.getGroupMenuByParentId(((Number) menuMap.get("parent")).longValue());
                 GroupMenu groupMenu1=groupMenu.stream().filter(g->g.getId()==((Number) menuMap.get("id")).longValue()).findFirst().get();
                 tmp=groupMenu1.getMenuOrder();
                 try{
-                    GroupMenu previous=groupMenu.stream().filter(p->p.getMenuOrder()==tmp-1).findFirst().get();
+                    GroupMenu previous=groupMenu.stream().filter(p->p.getMenuOrder()==tmp-1 && p.getIsActive()).findFirst().get();
                     changeOrder=groupMenu1.getMenuOrder();
                     groupMenu1.setMenuOrder(previous.getMenuOrder());
                     previous.setMenuOrder(changeOrder);
@@ -219,7 +219,7 @@ public class GroupMenuController {
                 }catch (NoSuchElementException e){
                     try{
                     List<Menu> Groupemenu2=menuService.findByGroupMenuId(((Number) menuMap.get("parent")).longValue());
-                    Menu previousmenu=Groupemenu2.stream().filter(p->p.getMenuOrder()==tmp-1).findFirst().get();
+                    Menu previousmenu=Groupemenu2.stream().filter(p->p.getMenuOrder()==tmp-1 && p.getIsActive()).findFirst().get();
                     changeOrder=groupMenu1.getMenuOrder();
                     groupMenu1.setMenuOrder(previousmenu.getMenuOrder());
                     previousmenu.setMenuOrder(changeOrder);
@@ -236,7 +236,7 @@ public class GroupMenuController {
                 GroupMenu groupMenuTarget=groupMenu.stream().filter(g->g.getId()==((Number) menuMap.get("id")).longValue()).findFirst().get();
                 tmp = groupMenuTarget.getMenuOrder();
                 try {
-                    GroupMenu previousOrder = groupMenu.stream().filter(g->g.getMenuOrder()==tmp - 1).findFirst().get();
+                    GroupMenu previousOrder = groupMenu.stream().filter(g->g.getMenuOrder()==tmp - 1 && g.getIsActive()).findFirst().get();
                     changeOrder = groupMenuTarget.getMenuOrder();
                     groupMenuTarget.setMenuOrder(previousOrder.getMenuOrder());
                     previousOrder.setMenuOrder(changeOrder);
@@ -251,7 +251,7 @@ public class GroupMenuController {
             Menu menu1=menuService.getMenuById(((Number) menuMap.get("id")).longValue());
             tmp=menu1.getMenuOrder();
             try {
-                Menu previousOrder = menuList.stream().filter(p->p.getMenuOrder()==tmp - 1).findFirst().get();
+                Menu previousOrder = menuList.stream().filter(p->p.getMenuOrder()==tmp - 1 && p.getIsActive()).findFirst().get();
                 changeOrder=menu1.getMenuOrder();
                 menu1.setMenuOrder(previousOrder.getMenuOrder());
                 previousOrder.setMenuOrder(changeOrder);
@@ -260,7 +260,7 @@ public class GroupMenuController {
             }catch (NoSuchElementException e){
                 try {
                     List<GroupMenu> grpmenus=groupMenuService.getGroupMenuByParentId(((Number) menuMap.get("parent")).longValue());
-                    GroupMenu previousmenu=grpmenus.stream().filter(p->p.getMenuOrder()==tmp-1).findFirst().get();
+                    GroupMenu previousmenu=grpmenus.stream().filter(p->p.getMenuOrder()==tmp-1 && p.getIsActive()).findFirst().get();
                     changeOrder=menu1.getMenuOrder();
                     menu1.setMenuOrder(previousmenu.getMenuOrder());
                     previousmenu.setMenuOrder(changeOrder);
@@ -292,7 +292,7 @@ public class GroupMenuController {
                 GroupMenu groupMenu1=groupMenu.stream().filter(g->g.getId()==((Number) menuMap.get("id")).longValue()).findFirst().get();
                 tmp=groupMenu1.getMenuOrder();
                 try{
-                    GroupMenu next=groupMenu.stream().filter(p->p.getMenuOrder()==tmp+1).findFirst().get();
+                    GroupMenu next=groupMenu.stream().filter(p->p.getMenuOrder()==tmp+1 && p.getIsActive()).findFirst().get();
                     changeOrder=groupMenu1.getMenuOrder();
                     groupMenu1.setMenuOrder(next.getMenuOrder());
                     next.setMenuOrder(changeOrder);
@@ -302,7 +302,7 @@ public class GroupMenuController {
                 }catch (NoSuchElementException e){
                     try{
                         List<Menu> Groupemenu2=menuService.findByGroupMenuId(((Number) menuMap.get("parent")).longValue());
-                        Menu nextmenu=Groupemenu2.stream().filter(p->p.getMenuOrder()==tmp+1).findFirst().get();
+                        Menu nextmenu=Groupemenu2.stream().filter(p->p.getMenuOrder()==tmp+1 && p.getIsActive()).findFirst().get();
                         changeOrder=groupMenu1.getMenuOrder();
                         groupMenu1.setMenuOrder(nextmenu.getMenuOrder());
                         nextmenu.setMenuOrder(changeOrder);
@@ -320,7 +320,7 @@ public class GroupMenuController {
                 GroupMenu groupMenuTarget=groupMenu.stream().filter(g->g.getId()==((Number) menuMap.get("id")).longValue()).findFirst().get();
                 tmp = groupMenuTarget.getMenuOrder();
                 try {
-                    GroupMenu next = groupMenu.stream().filter(g->g.getMenuOrder()==tmp + 1).findFirst().get();
+                    GroupMenu next = groupMenu.stream().filter(g->g.getMenuOrder()==tmp + 1 && g.getIsActive()).findFirst().get();
                     changeOrder = groupMenuTarget.getMenuOrder();
                     groupMenuTarget.setMenuOrder(next.getMenuOrder());
                     next.setMenuOrder(changeOrder);
@@ -335,7 +335,7 @@ public class GroupMenuController {
             Menu menu1=menuService.getMenuById(((Number) menuMap.get("id")).longValue());
             tmp=menu1.getMenuOrder();
             try {
-                Menu nextOrder = menuList.stream().filter(p->p.getMenuOrder()==tmp + 1).findFirst().get();
+                Menu nextOrder = menuList.stream().filter(p->p.getMenuOrder()==tmp + 1 && p.getIsActive()).findFirst().get();
                 changeOrder=menu1.getMenuOrder();
                 menu1.setMenuOrder(nextOrder.getMenuOrder());
                 nextOrder.setMenuOrder(changeOrder);
@@ -344,7 +344,7 @@ public class GroupMenuController {
             }catch (NoSuchElementException e){
                 try {
                     List<GroupMenu> grpmenus=groupMenuService.getGroupMenuByParentId(((Number) menuMap.get("parent")).longValue());
-                    GroupMenu nextGroupmenu=grpmenus.stream().filter(p->p.getMenuOrder()==tmp+1).findFirst().get();
+                    GroupMenu nextGroupmenu=grpmenus.stream().filter(p->p.getMenuOrder()==tmp+1 && p.getIsActive()).findFirst().get();
                     changeOrder=menu1.getMenuOrder();
                     menu1.setMenuOrder(nextGroupmenu.getMenuOrder());
                     nextGroupmenu.setMenuOrder(changeOrder);
@@ -446,11 +446,18 @@ public class GroupMenuController {
                 }
             }
             else {
-                List<GroupMenu> groupMenus = groupMenuService.getGroupMenuByParentId(groupMenu.getParent().getId());
-                for (int i = groupMenus.indexOf(groupMenu); i < groupMenus.size(); i++) {
-                    GroupMenu g = groupMenus.get(i);
-                    g.setMenuOrder(g.getMenuOrder() - 1);
-                    groupMenuService.addGroupMenu(g);
+                for(int i=groupMenuService.getGroupMenuById(groupMenu.getParent().getId()).get().getSous_menus().indexOf(groupMenu); i<groupMenuService.getGroupMenuById(groupMenu.getParent().getId()).get().getSous_menus().size();i++){
+                    AbstractMenu a=groupMenuService.getGroupMenuById(groupMenu.getParent().getId()).get().getSous_menus().get(i);
+                    if(a.getMenuOrder()<=groupMenu.getMenuOrder()){
+                        continue;
+                    }
+                    if(a instanceof GroupMenu){
+                        a.setMenuOrder(a.getMenuOrder()-1);
+                        groupMenuService.addGroupMenu((GroupMenu) a);
+                    }else {
+                        a.setMenuOrder(a.getMenuOrder()-1);
+                        menuService.add((Menu) a);
+                    }
                 }
             }
 
@@ -460,38 +467,36 @@ public class GroupMenuController {
                         recursiveDelete(p.getId(),portail_id);
 
                     } else {
-                        Portail portail=portailService.getPortail(portail_id);
-                        modification(null,(Menu)p,portail.getId(),"delete");
-                        entityManager.createNativeQuery(
-                                    "DELETE FROM menu_portails WHERE menu_id = ?1")
-                            .setParameter(1, p.getId())
-                            .executeUpdate();
-                        entityManager.createNativeQuery(
-                                    "DELETE FROM portail_menus WHERE menus_id = ?1")
-                            .setParameter(1, p.getId())
-                            .executeUpdate();
-                        entityManager.createNativeQuery(
-                                        "DO $$ DECLARE r RECORD; BEGIN FOR r IN (SELECT conname FROM pg_constraint WHERE conrelid = 'modification_menu'::regclass AND contype = 'f') LOOP EXECUTE 'ALTER TABLE modification_menu DROP CONSTRAINT ' || quote_ident(r.conname); END LOOP; END $$;")
-                                .executeUpdate();
-                        entityManager.createNativeQuery(
-                                    "DELETE FROM menu WHERE id = ?1")
-                            .setParameter(1, p.getId())
-                            .executeUpdate();
+                        p.setActive(false);
+                        p.setMenuOrder(0);
+                        menuService.add((Menu) p);
                     }
                 }
+                groupMenu.setActive(false);
+                groupMenu.setMenuOrder(0);
+                groupMenuService.addGroupMenu(groupMenu);
+            }else{
+                groupMenu.setActive(false);
+                groupMenu.setMenuOrder(0);
+                groupMenuService.addGroupMenu(groupMenu);
             }
+
+
+        }else {
+            menu.setActive(false);
+            menu.setMenuOrder(null);
+            menuService.add((Menu) menu);
+            Modification modification = new Modification();
+            modification.setDate_creation(LocalDateTime.now());
+            modification.getMenus().add((Menu) menu);
+            modification.setAction("Delete");
+            modification.setUser(menu.getCreePar());
+            modification.setPortails(List.of(portailService.getPortail(portail_id)));
+            modification.setDescription("supprimer le groupe menu " + menu.getTitle());
+            modification.setPortail_name(portailService.getPortail(portail_id).getNom());
+            modification.setMenu_name(menu.getTitle());
+            modificationService.addModification(modification);
         }
-
-
-        // On supprime la relation après la récursion
-        entityManager.createNativeQuery(
-                        "DELETE FROM portail_group_menu WHERE group_menu_id = ?1")
-                .setParameter(1, id)
-                .executeUpdate();
-        entityManager.createNativeQuery(
-                        "DELETE FROM group_menu WHERE id = ?1")
-                .setParameter(1, id)
-                .executeUpdate();
 
     }
 
@@ -500,8 +505,7 @@ public class GroupMenuController {
     @DeleteMapping("/delete/{id}")
     @Transactional
     public ResponseEntity<?> delete(@PathVariable Long id,@RequestParam Long id_portail) {
-        // First check if it's a GroupMenu
-        System.out.println("id a effacer est : "+id);
+
         Optional<GroupMenu> groupMenuOptional = groupMenuService.getGroupMenuById(id);
 
         if(groupMenuOptional.isPresent()) {
@@ -518,33 +522,52 @@ public class GroupMenuController {
         } else {
             try {
                 Menu menu= menuService.getMenuById(id);
-                Portail portail=portailService.getPortail(id_portail);
-                modification(null,menu,portail.getId(),"delete");
-
-                for(int i=menu.getGroupeMenu().getSous_menus().indexOf(menu);i<menu.getGroupeMenu().getSous_menus().size();i++) {
-                    menu.getGroupeMenu().getSous_menus().get(i).setMenuOrder(menu.getGroupeMenu().getSous_menus().get(i).getMenuOrder() - 1);
-                    menuService.add((Menu) menu.getGroupeMenu().getSous_menus().get(i));
+                int index=menu.getMenuOrder();
+                int max=groupMenuService.getGroupMenuById(menu.getGroupeMenu().getId()).get().getSous_menus().stream().map(AbstractMenu::getMenuOrder).max(Integer::compareTo).orElse(0);
+                for(AbstractMenu m:groupMenuService.getGroupMenuById(menu.getGroupeMenu().getId()).get().getSous_menus()){
+                    if(m.getMenuOrder()>index){
+                        if (m instanceof Menu) {
+                            m.setMenuOrder(m.getMenuOrder()-1);
+                            menuService.add((Menu) m);
+                        }else{
+                            m.setMenuOrder(m.getMenuOrder()-1);
+                            groupMenuService.addGroupMenu((GroupMenu) m);
+                            System.out.println("m is a group menu");
+                        }
+                    }
                 }
-                entityManager.createNativeQuery(
-                                "DO $$ DECLARE r RECORD; BEGIN FOR r IN (SELECT conname FROM pg_constraint WHERE conrelid = 'modification_menu'::regclass AND contype = 'f') LOOP EXECUTE 'ALTER TABLE modification_menu DROP CONSTRAINT ' || quote_ident(r.conname); END LOOP; END $$;")
-                        .executeUpdate();
-                entityManager.createNativeQuery(
-                                "DELETE FROM menu_portails WHERE menu_id = ?1")
-                        .setParameter(1, id)
-                        .executeUpdate();
-                entityManager.createNativeQuery(
-                                "DELETE FROM portail_menus WHERE menus_id  =?1"
-                        )
-                        .setParameter(1, id)
-                        .executeUpdate();
-                entityManager.createNativeQuery(
-                                "DELETE FROM menu WHERE id = ?1")
-                        .setParameter(1, id)
-                        .executeUpdate();
+
+//                groupMenuService.getGroupMenuById(menu.getGroupeMenu().getId()).get().getSous_menus().forEach(u-> System.out.println(u.getTitle()));
+               /* for(int i=groupMenuService.getGroupMenuById(menu.getGroupeMenu().getId()).get().getSous_menus().indexOf(menu) ; i<groupMenuService.getGroupMenuById(menu.getGroupeMenu().getId()).get().getSous_menus().size() ; i++){
+                    AbstractMenu m=groupMenuService.getGroupMenuById(menu.getGroupeMenu().getId()).get().getSous_menus().get(i);
+                    System.out.println(m.getTitle());
+                        if (m instanceof Menu) {
+                            m.setMenuOrder(m.getMenuOrder()-1);
+                            menuService.add((Menu) m);
+                        }else{
+                            m.setMenuOrder(m.getMenuOrder()-1);
+                            groupMenuService.addGroupMenu((GroupMenu) m);
+                            System.out.println("m is a group menu");
+                        }
 
 
-                // Clear persistence context
-                entityManager.clear();
+
+
+                }*/
+                menu.setActive(false);
+                menu.setMenuOrder(0);
+                menuService.add(menu);
+
+                Modification modification = new Modification();
+                modification.setDate_creation(LocalDateTime.now());
+                modification.getMenus().add(menu);
+                modification.setAction("Delete");
+                modification.setUser(menu.getCreePar());
+                modification.setPortails(List.of(portailService.getPortail(id_portail)));
+                modification.setDescription("supprimer le menu " + menu.getTitle());
+                modification.setPortail_name(portailService.getPortail(id_portail).getNom());
+                modification.setMenu_name(menu.getTitle());
+                modificationService.addModification(modification);
 
                 return ResponseEntity.ok("Le menu a été supprimé avec succès");
             } catch (Exception e) {

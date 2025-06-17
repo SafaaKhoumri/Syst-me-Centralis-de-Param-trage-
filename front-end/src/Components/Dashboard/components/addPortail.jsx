@@ -18,7 +18,13 @@ export function AddPortail({ action }) {
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0); 
+  const [role, setRole] = useState(null);
 
+useEffect(() => {
+   axiosInstance.get('/aut/currentUser').then(response => {
+      setRole(response.data.role);
+    }) 
+  }, []); 
   // Récupérer les rôles et les portails existants au chargement du composant
   useEffect(() => {
     const fetchData = async () => {
@@ -104,7 +110,8 @@ export function AddPortail({ action }) {
         nom: formData.nom,
         role: formData.utilisateurs.map(role => ({
           id: role.id
-        }))
+        })),
+        role_utilisateur: role
       };
       
       console.log("Payload envoyé:", payload);

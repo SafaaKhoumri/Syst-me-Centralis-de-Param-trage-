@@ -44,18 +44,7 @@ export function PortailsTable({ onEdit, onDelete, onUpdate }) {
     fetchPortails();
   }, []); // Re-fetch quand refreshTrigger change
 
-  // Récupérer les rôles au chargement
-  useEffect(() => {
-    const fetchRoles = async () => {
-      try {
-        const response = await axiosInstance.get('api/roles', { withCredentials: true });
-        setRoles(response.data);
-      } catch (error) {
-        console.error('Erreur lors de la récupération des rôles:', error);
-      }
-    };
-    fetchRoles();
-  }, []);
+
 
   // Fonction pour formater la date
   const formatDate = (dateString) => {

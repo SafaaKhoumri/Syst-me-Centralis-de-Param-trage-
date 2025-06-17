@@ -131,7 +131,7 @@ function MenuStructureView() {
   };
 
   // Scroll to last modified item after menus update
-  useEffect(() => {
+ /* useEffect(() => {
     if (lastModifiedItemId && itemRefs.current[lastModifiedItemId]) {
       expandParents(lastModifiedItemId, allMenus);
       setTimeout(() => {
@@ -147,7 +147,7 @@ function MenuStructureView() {
       }, 100);
     }
   }, [allMenus, lastModifiedItemId, scrollToItem]);
-
+*/
   // Fonction pour basculer l'état déplié d'un élément
   const toggleExpand = (id) => {
     saveScrollPosition(); // Sauvegarde la position avant d'ouvrir/fermer

@@ -54,9 +54,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     String userEmail = null;
 
     // 1. Récupérer le token du header ou du cookie
-    if (authHeader != null && authHeader.startsWith("Bearer ")) {
-      jwt = authHeader.substring(7);
-    } else if (request.getCookies() != null) {
+//    if (authHeader != null && authHeader.startsWith("Bearer ")) {
+//      jwt = authHeader.substring(7);
+//    } else
+    if (request.getCookies() != null) {
       for (jakarta.servlet.http.Cookie cookie : request.getCookies()) {
         if ("jwt".equals(cookie.getName())) {
           jwt = cookie.getValue();

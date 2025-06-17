@@ -34,6 +34,13 @@ public abstract class AbstractMenu {
     @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.PortailView.class , menu_portail_view.getAllGroupMenu_to_frontend.class})
     private String title;
 
+    @JsonView({menu_portail_view.withoutGroupMenu.class , menu_portail_view.MenuWithoutGroupMenu.class , menu_portail_view.PortailView.class , menu_portail_view.getAllGroupMenu_to_frontend.class})
+    private boolean isActive=true;
+
+
+
+
+
     public Long getId() {
         return id;
     }
@@ -68,5 +75,17 @@ public abstract class AbstractMenu {
     public String getTitle() {
         return title;
     }
+
+    public boolean getIsActive() {
+        return isActive;
+    }
+
+
+
+    public void setActive(boolean active) {
+        isActive = active;
+    }
+
+
 }
 
