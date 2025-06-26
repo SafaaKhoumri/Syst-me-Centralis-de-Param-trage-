@@ -1,20 +1,56 @@
 import React, { useState, useRef, useEffect } from "react";
 import ChatMessages from "./chatMessage";
-import ChatInput from "./ChatInput";
+import ChatInput from "./chatInput";
 import axios from "axios";
 import createAxiosInstance from "../../axiosCustm/axiosConf";
 
-const ChatApp = () => {
-  const MESSAGES_KEY = "chatbot_messages";
-  const [messages, setMessages] = useState(() => {
-  const saved = localStorage.getItem(MESSAGES_KEY);
-  try {
-    const parsed = saved ? JSON.parse(saved) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (e) {
-    return [];
+const MESSAGES_KEY = "chatbot_messages";
+const SESSION_KEY = "chatbot_session_id";
+
+// Générer un ID de session unique
+const generateSessionId = () => {
+  return Date.now().toString(36) + Math.random().toString(36).substr(2);
+};
+
+// Vérifier si c'est une nouvelle session (redémarrage de l'app)
+const isNewSession = () => {
+  const currentSessionId = sessionStorage.getItem(SESSION_KEY);
+  const storedSessionId = localStorage.getItem(SESSION_KEY);
+  
+  // Si pas de session dans sessionStorage, c'est un nouveau démarrage
+  if (!currentSessionId) {
+    const newSessionId = generateSessionId();
+    sessionStorage.setItem(SESSION_KEY, newSessionId);
+    localStorage.setItem(SESSION_KEY, newSessionId);
+    return true;
   }
-});
+  
+  // Si les sessions ne correspondent pas, c'est un nouveau démarrage
+  if (currentSessionId !== storedSessionId) {
+    localStorage.setItem(SESSION_KEY, currentSessionId);
+    return true;
+  }
+  
+  return false;
+};
+
+// Nettoyer les messages si c'est une nouvelle session
+if (isNewSession()) {
+  localStorage.removeItem(MESSAGES_KEY);
+}
+
+const ChatApp = () => {
+  
+  const [messages, setMessages] = useState(() => {
+    const saved = localStorage.getItem(MESSAGES_KEY);
+    try {
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  });
+
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef(null);
   const axiosInstance = createAxiosInstance();
@@ -22,7 +58,6 @@ const ChatApp = () => {
   const [currentTaskId, setCurrentTaskId] = useState(null);
   const [abortController, setAbortController] = useState(null);
   const taskIdRef = useRef(null);
-  
 
   // Sauvegarder à chaque changement
   useEffect(() => {
@@ -30,120 +65,126 @@ const ChatApp = () => {
   }, [messages]);
 
   useEffect(() => {
-    axiosInstance
-      .get("/aut/currentUser")
-      .then((response) => {
-        setCurrentUser(response.data);
-      })
-      .catch((error) => {
-        console.error("Erreur lors de la récupération de l'utilisateur :", error);
-      });
+    try{
+      axiosInstance
+        .get("/aut/currentUser")
+        .then((response) => {
+          setCurrentUser(response.data);
+        })
+        .catch((error) => {
+          console.error("Erreur lors de la récupération de l'utilisateur :", error);
+        });
+    }
+    catch (error) {
+      console.error("Erreur lors de la récupération de l'utilisateur :", error);
+    }
   }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
-const handleSendMessage = async (userInput) => {
-  if (!userInput.trim()) return;
+  const handleSendMessage = async (userInput) => {
+    if (!userInput.trim()) return;
 
-  const newMessages = [...messages, { role: "user", content: userInput }];
-  setMessages(newMessages);
-  setLoading(true);
+    const newMessages = [...messages, { role: "user", content: userInput }];
+    setMessages(newMessages);
+    setLoading(true);
 
-  const controller = new AbortController();
-  setAbortController(controller);
+    const controller = new AbortController();
+    setAbortController(controller);
 
-  let myTaskId = null;
-  let cancelled = false;
+    let myTaskId = null;
+    let cancelled = false;
 
-  try {
-    const postRes = await axios.post(
-      "http://localhost:5000/api/portal-assistant",
-      {
-        query: userInput,
-        session_id: currentUser?.id || 1,
-      },
-      { signal: controller.signal }
-    );
-    myTaskId = postRes.data.task_id;
-    setCurrentTaskId(myTaskId);
-
-    let result = null;
-    let result0=null;
-    while (true) {
-      // Si on a annulé, sortir sans continuer le polling
-      if (cancelled || controller.signal.aborted) {
-        result = "Réponse interrompue par l'utilisateur.";
-        break;
-      }
-      // On poll le backend
-      const statusRes = await axios.get(
-        `http://localhost:5000/api/task-status/${myTaskId}`,
+    try {
+      const postRes = await axios.post(
+        "http://localhost:5000/api/portal-assistant",
+        {
+          query: userInput,
+          session_id: currentUser?.id || 1,
+        },
         { signal: controller.signal }
       );
-      if (
-        statusRes.data.status === "completed" &&
-        statusRes.data.result &&
-        statusRes.data.result.response
-      ) {
-        result = statusRes.data.result.response;
-        result0 = statusRes.data.result.response0;
-        break;
+      myTaskId = postRes.data.task_id;
+      setCurrentTaskId(myTaskId);
+
+      let result = null;
+      let result0 = null;
+      while (true) {
+        // Si on a annulé, sortir sans continuer le polling
+        if (cancelled || controller.signal.aborted) {
+          result = "Réponse interrompue par l'utilisateur.";
+          break;
+        }
+        // On poll le backend
+        const statusRes = await axios.get(
+          `http://localhost:5000/api/task-status/${myTaskId}`,
+          { signal: controller.signal }
+        );
+        if (
+          statusRes.data.status === "completed" &&
+          statusRes.data.result &&
+          (statusRes.data.result.response ||
+          statusRes.data.result.response0)
+        ) {
+          result = statusRes.data.result.response;
+          result0 = statusRes.data.result.response0;
+          break;
+        }
+        if (statusRes.data.status === "error") {
+          result = "Erreur lors du traitement de la requête.";
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 500));
       }
-      if (statusRes.data.status === "error") {
-        result = "Erreur lors du traitement de la requête.";
-        break;
-      }
-      await new Promise((r) => setTimeout(r, 500));
-    }
-    setMessages([
-      ...newMessages,
-      {
-        role: "assistant",
-        content0: result0 ?? "Aucune réponse disponible.",
-        content: result ?? "Erreur de réponse ou délai dépassé.",
-      },
-    ]);
-  } catch (error) {
-    if (cancelled || controller.signal.aborted) {
       setMessages([
         ...newMessages,
         {
           role: "assistant",
-          content0: "Réponse interrompue par l'utilisateur.",
-          content: "Réponse interrompue par l'utilisateur.",
+          content0: result0 ?? "Aucune réponse disponible.",
+          content: result ?? "Erreur de réponse ou délai dépassé.",
         },
       ]);
-    } else {
-      setMessages([
-        ...newMessages,
-        { role: "assistant", content0:null , content: "Erreur lors de l'appel API." },
-      ]);
-    }
-  } finally {
-    setLoading(false);
-    setAbortController(null);
-    setCurrentTaskId(null);
-  }
-};
-
-const handleStop = async () => {
-  if (abortController) {
-    abortController.abort();
-    if (currentTaskId) {
-      try {
-        // Annule la tâche côté backend
-        await axios.post(`http://localhost:5000/api/cancel-task/${currentTaskId}`);
-      } catch (e) {
-        // Optionnel : gestion d'erreur d'annulation
+    } catch (error) {
+      if (cancelled || controller.signal.aborted) {
+        setMessages([
+          ...newMessages,
+          {
+            role: "assistant",
+            content0: "Réponse interrompue par l'utilisateur.",
+            content: "Réponse interrompue par l'utilisateur.",
+          },
+        ]);
+      } else {
+        setMessages([
+          ...newMessages,
+          { role: "assistant", content0: null, content: "Erreur lors de l'appel API." },
+        ]);
       }
+    } finally {
+      setLoading(false);
+      setAbortController(null);
+      setCurrentTaskId(null);
     }
-    // Pour bien sortir du polling
-    setAbortController(null);
-    setCurrentTaskId(null);
-  }
-};
+  };
+
+  const handleStop = async () => {
+    if (abortController) {
+      abortController.abort();
+      if (currentTaskId) {
+        try {
+          // Annule la tâche côté backend
+          await axios.post(`http://localhost:5000/api/cancel-task/${currentTaskId}`);
+        } catch (e) {
+          // Optionnel : gestion d'erreur d'annulation
+        }
+      }
+      // Pour bien sortir du polling
+      setAbortController(null);
+      setCurrentTaskId(null);
+    }
+  };
 
   const BotIcon = () => (
     <div className="msg-avatar assistant">

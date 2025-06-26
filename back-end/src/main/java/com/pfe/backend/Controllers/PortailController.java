@@ -335,4 +335,33 @@ public class PortailController{
 
         return ResponseEntity.ok().body("Portail refusé avec succès");
     }
+
+    @PostMapping("/validate-task")
+    public ResponseEntity<?> validateTaskPortail(@RequestBody Object o) {
+        Map<Object, Object> map = Map.copyOf((Map<Object, Object>) o);
+        map= (Map<Object, Object>) map.get("content");
+        Portail portail = new Portail();
+        ArrayList<Role> roles = new ArrayList<>();
+        portail.setNom(map.get("nom").toString());
+        List<?> roleList = (List<?>) map.get("role");
+        if(roleList != null && roleList.isEmpty()){
+            for(Object r : roleList){
+                Role role = new Role();
+                role.setNom_Role(r.toString());
+                roles.add(role);
+            }
+        }
+
+        portail.setRole(roles);
+        portail.setDate_creation(LocalDateTime.now());
+        portail.setUtilisateur(authenticationService.getCurrentUser().get());
+        portail.setIsActive(true);
+        portail.setIsValid(typeValidate.VALIDATE);
+        portailService.savePortail(portail);
+        List<Map<Object,Object>> groupMenu = (List<Map<java.lang.Object,java.lang.Object>>) map.get("groupMenu");
+        for( Map<Object, Object> entry : groupMenu) {
+            System.out.println(entry);
+        }
+        return ResponseEntity.ok("tache valide");
+    }
 }

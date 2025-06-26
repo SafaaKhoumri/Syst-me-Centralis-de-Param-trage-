@@ -31,6 +31,8 @@ public class Portail {
             menu_portail_view.AllModification.class })
     private String nom;
 
+    private String code = java.util.UUID.randomUUID().toString();
+
     @JsonView({ menu_portail_view.withoutGroupMenu.class, menu_portail_view.PortailView.class })
     private LocalDateTime date_creation;
 

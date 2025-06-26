@@ -446,11 +446,15 @@ public class GroupMenuController {
                 }
             }
             else {
-                for(int i=groupMenuService.getGroupMenuById(groupMenu.getParent().getId()).get().getSous_menus().indexOf(groupMenu); i<groupMenuService.getGroupMenuById(groupMenu.getParent().getId()).get().getSous_menus().size();i++){
-                    AbstractMenu a=groupMenuService.getGroupMenuById(groupMenu.getParent().getId()).get().getSous_menus().get(i);
-                    if(a.getMenuOrder()<=groupMenu.getMenuOrder()){
-                        continue;
-                    }
+                int maxMenuOrder = groupMenuService.getGroupMenuById(groupMenu.getParent().getId())
+                        .get().getSous_menus().stream()
+                        .map(AbstractMenu::getMenuOrder)
+                        .max(Integer::compareTo)
+                        .orElse(0);
+                for(int i=groupMenu.getMenuOrder(); i<=maxMenuOrder ; i++){
+                    final int menuOrderi = i;
+                    AbstractMenu a=groupMenuService.getGroupMenuById(groupMenu.getParent().getId()).get().getSous_menus().stream()
+                            .filter(p->p.getMenuOrder()==menuOrderi).findFirst().orElseThrow();
                     if(a instanceof GroupMenu){
                         a.setMenuOrder(a.getMenuOrder()-1);
                         groupMenuService.addGroupMenu((GroupMenu) a);
