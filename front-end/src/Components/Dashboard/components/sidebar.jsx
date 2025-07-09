@@ -90,6 +90,8 @@ export function Sidebar() {
     navigate("/");
   };
 
+  let i=1;
+
   return (
     <>
       <aside className={`bg-gray-800 text-white w-64 p-6 fixed top-16 bottom-0 left-0 overflow-y-auto transition-transform duration-300 ease-in-out ${sidebarClass}`}>
@@ -105,7 +107,7 @@ export function Sidebar() {
           <div>
             <h2 className="text-lg font-medium mb-4">Assistance AI</h2>
             <ul>
-              <Link className="flex items-center py-2 px-4 rounded hover:bg-indigo-600" to="/homepage/assistantAi">
+              <Link className="flex items-center py-2 px-4 rounded hover:bg-indigo-600" to={`/homepage/assistantAi/${i}`} >
                 🤖 Assistant
               </Link>
             </ul>

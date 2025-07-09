@@ -20,7 +20,7 @@ createRoot(document.getElementById('root')).render(
           <Route index element={<Navigate to="/homepage/dashboard" replace />} />
           <Route path="/homepage/dashboard" element={<Dashboard />} />
           <Route path="/homepage/journal" element={<ActivityLog />} />
-          <Route path="/homepage/assistantAi" element={<ChatApp />} />
+          <Route path="/homepage/assistantAi/:i" element={<ChatApp />} />
           <Route path="/homepage/pageValidation" element={<PortailsValidate />} />
         </Route>
         <Route path="/" element={<LoginPage />} />

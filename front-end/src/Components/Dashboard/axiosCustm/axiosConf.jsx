@@ -8,6 +8,8 @@ const createAxiosInstance = (navigate) => {
     withCredentials: true // Permettre l'envoi des cookies si nécessaire
   });
 
+  
+
   // Intercepter chaque requête
  /* axiosInstance.interceptors.request.use(
     (config) => {

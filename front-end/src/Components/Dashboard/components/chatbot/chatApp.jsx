@@ -3,54 +3,93 @@ import ChatMessages from "./chatMessage";
 import ChatInput from "./chatInput";
 import axios from "axios";
 import createAxiosInstance from "../../axiosCustm/axiosConf";
+import { v4 as uuidv4 } from 'uuid';
+import { useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import Sidebar from "./sidebar";
+
 
 const MESSAGES_KEY = "chatbot_messages";
-const SESSION_KEY = "chatbot_session_id";
 
 // Générer un ID de session unique
-const generateSessionId = () => {
-  return Date.now().toString(36) + Math.random().toString(36).substr(2);
-};
 
-// Vérifier si c'est une nouvelle session (redémarrage de l'app)
-const isNewSession = () => {
-  const currentSessionId = sessionStorage.getItem(SESSION_KEY);
-  const storedSessionId = localStorage.getItem(SESSION_KEY);
-  
-  // Si pas de session dans sessionStorage, c'est un nouveau démarrage
-  if (!currentSessionId) {
-    const newSessionId = generateSessionId();
-    sessionStorage.setItem(SESSION_KEY, newSessionId);
-    localStorage.setItem(SESSION_KEY, newSessionId);
-    return true;
-  }
-  
-  // Si les sessions ne correspondent pas, c'est un nouveau démarrage
-  if (currentSessionId !== storedSessionId) {
-    localStorage.setItem(SESSION_KEY, currentSessionId);
-    return true;
-  }
-  
-  return false;
-};
-
-// Nettoyer les messages si c'est une nouvelle session
-if (isNewSession()) {
-  localStorage.removeItem(MESSAGES_KEY);
-}
 
 const ChatApp = () => {
+  const { i } = useParams();
+  const navigate = useNavigate();
+  console.log("ID de la conversation :", i);
   
-  const [messages, setMessages] = useState(() => {
-    const saved = localStorage.getItem(MESSAGES_KEY);
+  // Fonction utilitaire pour gérer le localStorage
+  const getStoredMessages = (conversationId) => {
     try {
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
+      const storedData = JSON.parse(localStorage.getItem(MESSAGES_KEY) || '[]');
+      const conversation = storedData.find(item => item.conv_id === conversationId);
+      
+      if (conversation && conversation.messages) {
+        console.log("Messages trouvés pour la conversation :", conversationId);
+        const parsed = JSON.parse(conversation.messages);
+        return Array.isArray(parsed) ? parsed : [];
+      }else{
+        console.log("Aucun message trouvé pour la conversation :", conversationId);
+      }
+      return [];
+    } catch (error) {
+      console.error("Erreur lors de la récupération des messages :", error);
       return [];
     }
-  });
+  };
 
+  const saveMessages = (conversationId, messages) => {
+    try {
+      const storedData = JSON.parse(localStorage.getItem(MESSAGES_KEY) || '[]');
+      const existingIndex = storedData.findIndex(item => item.conv_id === conversationId);
+      
+      if (existingIndex !== -1) {
+        storedData[existingIndex] = {
+          ...storedData[existingIndex],
+          messages: JSON.stringify(messages),
+          lastUpdated: new Date().toISOString()
+        };
+      } else {
+        storedData.push({
+          conv_id: conversationId,
+          messages: JSON.stringify(messages),
+          createdAt: new Date().toISOString(),
+          lastUpdated: new Date().toISOString()
+        });
+      }
+      
+      localStorage.setItem(MESSAGES_KEY, JSON.stringify(storedData));
+      
+      // Émettre un événement pour notifier les autres composants
+      window.dispatchEvent(new CustomEvent('conversationsUpdated'));
+      
+      return true;
+    } catch (error) {
+      console.error("Erreur lors de la sauvegarde :", error);
+      return false;
+    }
+  };
+
+  const [messages, setMessages] = useState(() => getStoredMessages(i));
+  
+  // Réinitialiser les messages quand l'ID de conversation change
+  useEffect(() => {
+    console.log("ID de conversation changé, rechargement des messages pour :", i);
+    setMessages(getStoredMessages(i));
+  }, [i]);
+  
+  // Sauvegarder à chaque changement
+  useEffect(() => {
+    if (messages.length >= 0) { // Même pour un tableau vide
+      saveMessages(i, messages);
+    }
+  }, [messages, i]);
+
+
+
+ console.log("Messages initiaux :", messages);
+  
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef(null);
   const axiosInstance = createAxiosInstance();
@@ -59,10 +98,7 @@ const ChatApp = () => {
   const [abortController, setAbortController] = useState(null);
   const taskIdRef = useRef(null);
 
-  // Sauvegarder à chaque changement
-  useEffect(() => {
-    localStorage.setItem(MESSAGES_KEY, JSON.stringify(messages));
-  }, [messages]);
+ 
 
   useEffect(() => {
     try{
@@ -86,7 +122,7 @@ const ChatApp = () => {
 
   const handleSendMessage = async (userInput) => {
     if (!userInput.trim()) return;
-
+    console.log(messages);
     const newMessages = [...messages, { role: "user", content: userInput }];
     setMessages(newMessages);
     setLoading(true);
@@ -98,11 +134,13 @@ const ChatApp = () => {
     let cancelled = false;
 
     try {
+      
       const postRes = await axios.post(
         "http://localhost:5000/api/portal-assistant",
         {
           query: userInput,
-          session_id: currentUser?.id || 1,
+          user_id: currentUser?.id || null,
+          session_id: i,
         },
         { signal: controller.signal }
       );
@@ -198,13 +236,15 @@ const ChatApp = () => {
   );
 
   return (
+     <div className="chat-container">
+      <Sidebar />
     <div className="chatapp-root">
       <header className="chatapp-header">
         <BotIcon />
         <span className="chatapp-title">Assistant AI</span>
       </header>
       <main className="chatapp-main">
-        <ChatMessages messages={messages} />
+        <ChatMessages messages={Array.from(messages)} />
         {loading && (
           <div className="chatapp-bubble assistant loading">
             <span className="dot" />
@@ -222,8 +262,10 @@ const ChatApp = () => {
               <span className="stop-icon" /> Stop
             </button>
           )}
+ 
         </div>
       </footer>
+      </div>
       <style>{`
         :root {
           --primary: #246bfd;
@@ -239,6 +281,12 @@ const ChatApp = () => {
           --stop-btn-border: #ffd3d3;
           --stop-btn-color: #e95549;
         }
+        
+        .chat-container {
+          display: flex;
+          min-height: 100vh;
+        }
+        
         .chatapp-root {
           box-sizing: border-box;
           display: flex;
@@ -252,6 +300,7 @@ const ChatApp = () => {
           box-shadow: var(--shadow);
           overflow: hidden;
           border: 1px solid #f0f1f3;
+          margin-left: 320px; /* Espace pour la sidebar */
         }
         .chatapp-header {
           display: flex;
