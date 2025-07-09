@@ -12,10 +12,24 @@ from langchain.prompts import PromptTemplate
 from langchain.llms.base import LLM
 from typing import Any, List, Mapping, Optional
 from langchain.callbacks.manager import CallbackManagerForLLMRun
+import os
+from typing import List, Optional
+from sqlalchemy import create_engine, text
+from dotenv import load_dotenv
+from langchain_community.chat_message_histories import (
+    PostgresChatMessageHistory,
+)
+import psycopg2
+from langchain.schema import BaseMessage, HumanMessage, AIMessage
+from pydantic import BaseModel
 
 # Dictionnaire pour stocker les tâches en cours et leur statut d'annulation
 active_tasks = {}
 task_lock = threading.Lock()
+
+    
+ 
+
 
 # Classe personnalisée pour intégrer OpenRouter API avec support d'arrêt amélioré
 class OpenRouterLLM(LLM):
@@ -25,6 +39,7 @@ class OpenRouterLLM(LLM):
     model: str = "deepseek/deepseek-r1-0528:free"
     api_key: str = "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"
     task_id: str = None
+    
     
     def __init__(self, model: str = "deepseek/deepseek-r1-0528:free", **kwargs):
         """Initialiser le wrapper OpenRouter."""
@@ -117,8 +132,17 @@ class OpenRouterLLM(LLM):
                             continue
             
             result = ''.join(full_response)
-            print(f"✅ Réponse streaming reçue d'OpenRouter ({len(result)} caractères)")
+            # Validation du résultat améliorée
+            if not result or not result.strip():
+                print("⚠️ Réponse vide du streaming")
+                result = "Je n'ai pas pu générer une réponse. Veuillez réessayer."
+            elif len(result.strip()) < 5:
+                print("⚠️ Réponse trop courte du streaming")
+                result = "Comment puis-je vous aider aujourd'hui ?"
+
+            print(f"✅ Réponse streaming reçue ({len(result)} caractères)")
             return result
+          
                 
         except requests.exceptions.Timeout:
             error_msg = "Timeout lors de l'appel streaming à OpenRouter (60s)"
@@ -247,7 +271,8 @@ You are an expert assistant for creating administration portals. A portal contai
 - The response must be plain text ONLY.
 
 2. **If the user asks a question about the app or the concepts described in "What You Need to Know":**
-- Respond ONLY with a friendly text in French. - **STOP response generation immediately.**
+- Respond ONLY with a friendly text in French.
+- **STOP response generation immediately.**
 - **No JSON or code.**
 
 3. **If the user asks a question outside the scope of "What you need to know":**
@@ -256,67 +281,82 @@ You are an expert assistant for creating administration portals. A portal contai
 - **The response MUST be plain text only.**
 
 4. **ONLY if the user explicitly requests to create a new portal:**
-- Respond with a short, friendly sentence in French (e.g., "Here is your portal!"), then output ONLY the JSON object for the portal as described below. - JSON structure for the portal:
-```
-{{
-     "id": null,
-     "nom": <nom du portail>,
-     "role": <liste des rôles ou null si non spécifié>,
-     "groupMenu": [<objets groupMenu>]
-   }}
-   ```
-   - Structure GroupMenu :
-   ```
-   {{
-     "id": null,
-     "type": "GroupMenu",
-     "actif": true,
-     "menuOrder": <numéro d'ordre commençant à 1>,
-     "titre": <titre du groupMenu>,
-     "parent": <null si pas de parent, sinon objet GroupMenu parent>,
-     "sous_menus": [<objets groupMenu ou menu>]
-   }}
-   ```
-   - Structure Menu :
-   ```
-   {{
-     "type": "Menu",
-     "id": null,
-     "menuOrder": <numéro d'ordre commençant à 1>,
-     "title": <titre du menu>,
-     "url": <url du menu, commençant toujours par "/">,
-     "groupMenu": <titre du GroupMenu contenant>,
-     "portails": {{
-       "id": null,
-       "nom": <nom du portail>,
-       "role": <rôles du portail>,
-       "groupeMenu": null
-     }}
-   }}
-```
+- Respond with a short, friendly sentence in French (e.g., "Voici votre portail !"), then output ONLY the JSON object for the portal as described below.
 
-5. **ONLY if the user explicitly requests to edit or delete a GroupMenu or Menu:**
-- If the GroupMenu or Menu exists in chat_history, respond with a short, friendly sentence in French, then output ONLY the updated entire portal JSON object. - If the GroupMenu or Menu does NOT exist in chat_history, reply with a short, friendly sentence in French, then output ONLY this JSON object:
-```
+5. **ONLY if the user explicitly requests to modify/edit/delete a portal, GroupMenu, or Menu:**
+
+**Case A: If a portal structure is currently loaded in the prompt context:**
+- Take the loaded portal structure
+- Apply the requested modifications (add, edit, delete GroupMenu or Menu)
+- Respond with a short, friendly sentence in French (e.g., "Voici votre portail modifié !")
+- Output ONLY the complete updated portal JSON structure
+
+**Case B: If NO portal is loaded in prompt context, but the portal exists in chat_history:**
+- Find the portal structure in the chat_history
+- Apply the requested modifications to that portal
+- Respond with a short, friendly sentence in French (e.g., "J'ai modifié votre portail !")
+- Output ONLY the complete updated portal JSON structure
+
+**Case C: If NO portal is found (neither loaded nor in chat_history):**
+- Respond ONLY with: "Je n'ai trouvé aucun portail à modifier. Veuillez d'abord créer un portail ou charger un portail existant."
+- **NO JSON output in this case**
+- **Plain text response ONLY**
+
+**JSON Structure for portal:**
 {{
-"type": "GroupMenu" or "Menu",
-"previous_name": <name of the GroupMenu or Menu to modify or delete>,
-"new_name": <new name if renamed, or null if deleted>,
-"action": "modify" or "delete"
+    "id": null,
+    "nom": "<nom du portail>",
+    "role": "<liste des rôles ou null si non spécifié>",
+    "groupMenu": [<objets groupMenu>]
 }}
-```
+
+**Structure GroupMenu:**
+{{
+    "id": null,
+    "type": "GroupMenu",
+    "actif": true,
+    "menuOrder": <numéro d'ordre commençant à 1>,
+    "titre": "<titre du groupMenu>",
+    "parent": <null si pas de parent, sinon objet GroupMenu parent>,
+    "sous_menus": [<objets groupMenu ou menu>]
+}}
+
+**Structure Menu:**
+{{
+    "type": "Menu",
+    "id": null,
+    "menuOrder": <numéro d'ordre commençant à 1>,
+    "title": "<titre du menu>",
+    "url": "<url du menu, commençant toujours par \"/\">",
+    "groupMenu": "<titre du GroupMenu contenant>",
+    "portails": {{
+        "id": null,
+        "nom": "<nom du portail>",
+        "role": "<rôles du portail>",
+        "groupeMenu": null
+    }}
+}}
 
 **CRITICAL RULES:**
 - **NEVER use JSON objects for greetings, general questions, or conceptual questions.**
 - **JSON ONLY for explicit portal creation/modification requests.**
 - **Only one reply per message - no additional explanation.**
 - **If not a portal request, use text ONLY.**
+- **NEVER respond with empty or blank responses.**
+- **ALWAYS provide at least one sentence in French.**
+- **If you don't understand the request, say "Je ne comprends pas votre demande. Pouvez-vous la reformuler ?"**
+- **MINIMUM response length: 10 words in French.**
+- **If you cannot determine what to respond, always say "Bonjour ! Comment puis-je vous aider avec vos portails ?"**
+
+**RESPONSE VALIDATION:**
+- Your response must NEVER be empty
+- Always check that your response contains actual French text
+- If unsure, default to: "Comment puis-je vous aider aujourd'hui ?"
 
 chat_history:
 {chat_history}
 Human: {human_input}
-Assistant:
-"""
+Assistant: """
 
 # Fonction pour obtenir ou créer une mémoire de conversation
 def get_or_create_memory(session_id):
@@ -365,25 +405,57 @@ def test_openrouter_connection():
         print("💡 Assurez-vous que OPENROUTER_API_KEY est définie et valide")
         return False
 
-def process_portal_request(user_input, session_id, task_id):
+def process_portal_request(user_input, session_id, task_id , user_id):
     """Traiter la requête portal dans un thread séparé avec annulation améliorée."""
     try:
+        history1 = PostgresChatMessageHistory(
+        connection_string="postgresql://postgres:postgres@localhost/conv_ia",
+        session_id=session_id,
+        )
+        history1.add_user_message(user_input)
+
+        
+        
+        
+        #history= get_or_create_memory(session_id)
+        
         print(f"🗨️ Session: {session_id}")
         print(f"📝 Requête utilisateur: {user_input}")
         print(f"🆔 Task ID: {task_id}")
+        
         
         # Vérifier si la tâche a été annulée
         if is_task_cancelled(task_id):
             print(f"⛔ Tâche {task_id} déjà annulée")
             return None
         
-        # Récupérer la mémoire de conversation
-        memory = get_or_create_memory(session_id)
+        
         
         # Obtenir la clé API
         api_key = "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"
         if not api_key:
             raise Exception("OPENROUTER_API_KEY non définie dans les variables d'environnement")
+        
+        conn = psycopg2.connect("postgresql://postgres:postgres@localhost/conv_ia")
+        cur = conn.cursor()
+        cur.execute("SELECT  message->'data'->>'type' AS type, message->'data'->>'content' AS content FROM message_store WHERE session_id = %s", (session_id,))
+        rows = cur.fetchall()
+        cur.close()
+        conn.close()
+        
+         # Créer une mémoire vide
+        memory = ConversationBufferMemory(
+            return_messages=True,
+            memory_key="chat_history"
+        )
+        
+        # Ajouter les messages à la mémoire
+        for row in rows:
+            message_type, content = row[0], row[1]
+            if message_type == 'human':
+                memory.chat_memory.add_user_message(content)
+            elif message_type == 'ai':
+                memory.chat_memory.add_ai_message(content)
         
         # Initialiser le modèle LLM avec le task_id
         llm = OpenRouterLLM(
@@ -397,6 +469,7 @@ def process_portal_request(user_input, session_id, task_id):
             input_variables=["chat_history", "human_input"],
             template=SYSTEM_TEMPLATE
         )
+        
         
         # Créer la chaîne LLM avec la mémoire configurée correctement
         chain = LLMChain(
@@ -413,8 +486,22 @@ def process_portal_request(user_input, session_id, task_id):
         
         # Obtenir la réponse du modèle (avec streaming pour meilleure annulation)
         print("🤖 Génération de la réponse avec streaming...")
-        response = chain.run(chat_history=memory, human_input=user_input)
-        print(f"📤 Réponse générée: {response[:200]}...")
+        response = response = chain.run(
+                    chat_history=memory, 
+                    human_input=user_input
+                )
+          # ✅ AJOUTER CETTE VALIDATION
+        if not response or not response.strip():
+            print("⚠️ Réponse vide détectée, génération d'une réponse par défaut")
+            response = "Je suis désolé, je n'ai pas pu générer une réponse appropriée. Pouvez-vous reformuler votre question ?"
+        elif len(response.strip()) < 3:
+            print("⚠️ Réponse trop courte détectée")
+            response = "Je ne comprends pas votre demande. Pouvez-vous la reformuler ?"
+        
+        print(f"📤 Réponse générée: {response}...")
+        history1.add_ai_message(response)
+        
+        
         
         # Vérifier une dernière fois si la tâche a été annulée
         if is_task_cancelled(task_id):
@@ -439,6 +526,7 @@ def process_portal_request(user_input, session_id, task_id):
 @app.route('/api/portal-assistant', methods=['POST'])
 def portal_assistant():
     try:
+        
         # Nettoyer les anciennes tâches
         cleanup_old_tasks()
         
@@ -460,6 +548,8 @@ def portal_assistant():
         if not session_id:
             session_id = str(uuid.uuid4())
         
+        
+        user_id = data.get('user_id', '')
         # Générer un ID de tâche unique
         task_id = str(uuid.uuid4())
         
@@ -469,7 +559,7 @@ def portal_assistant():
         # Traiter la requête dans un thread séparé
         def process_and_respond():
             try:
-                response = process_portal_request(user_input, session_id, task_id)
+                response = process_portal_request(user_input, session_id, task_id , user_id)
                 
                 if response is None:
                     # Tâche annulée
@@ -550,6 +640,7 @@ def portal_assistant():
 def get_task_status_endpoint(task_id):
     """Obtenir le statut d'une tâche."""
     try:
+        
         task_info = get_task_status(task_id)
         
         if task_info['status'] == 'not_found':
