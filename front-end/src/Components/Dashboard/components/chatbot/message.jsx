@@ -60,7 +60,8 @@ const Message = ({msgKey, role, content0, content }) => {
   }
 
   function handleValidate(content) {
-    axiosInstance.post("/Portail/validate-task",{content})
+    console.log("handleValidate called with content: ", content);
+    axiosInstance.post("/Portail/validate-task",content)
   }
 
   return (

@@ -1,28 +1,23 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { v4 as uuidv4 } from 'uuid';
 
-const MESSAGES_KEY = "chatbot_messages";
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { v4 as uuidv4 } from 'uuid';
+import { useAxiosInstance} from '../../hook/useAxiosInstance';
 
 const Sidebar = () => {
+  const axiosInstance=useAxiosInstance();
   const [conversations, setConversations] = useState([]);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const navigate = useNavigate();
+  const { i } = useParams(); // Pour obtenir l'ID de conversation actuel
 
   const loadConversations = () => {
-    try {
-      const storedData = JSON.parse(localStorage.getItem(MESSAGES_KEY) || '[]');
-      // Trier par dernière mise à jour
-      const sortedConversations = storedData.sort((a, b) => 
-        new Date(b.lastUpdated) - new Date(a.lastUpdated)
-      );
-      setConversations(sortedConversations);
-    } catch (error) {
-      console.error("Erreur lors du chargement des conversations :", error);
-      setConversations([]);
-    }
-  };
-
+    axiosInstance.get("/chatbot/getMessagesGroupedBySessionId/").then((response) => {
+      setConversations(response.data);
+    })
+    
+  }
+  console.log(conversations)
   useEffect(() => {
     loadConversations();
   }, []);
@@ -45,20 +40,36 @@ const Sidebar = () => {
     };
   }, []);
 
-
-
-
   // Obtenir le titre d'une conversation (premier message utilisateur)
-  const getConversationTitle = (conversationid) => {
-    try {
-    const index = conversations.findIndex(conv => conv.conv_id === conversationid);
-    if (index === -1) return 'Nouvelle conversation';
-    const firstMessage=JSON.parse(conversations[index].messages)
-     return  firstMessage[0].content || 'nouvelle conversation 1';
-    } catch (error) {
-      return 'Conversation';
+ // ✅ Version corrigée
+const getConversationTitle = (conversationid) => {
+  try {
+    // Vérifier si la conversation existe
+    if (!conversations[conversationid] || !Array.isArray(conversations[conversationid])) {
+      return 'Nouvelle conversation';
     }
-  };
+    
+    const conversationData = conversations[conversationid];
+    
+    // Vérifier s'il y a des messages
+    if (conversationData.length === 0) {
+      return 'Nouvelle conversation';
+    }
+    
+    // Récupérer le premier message
+    const firstMessage = conversationData[0];
+    
+    if (firstMessage && firstMessage.message && firstMessage.message.data && firstMessage.message.data.content) {
+      return firstMessage.message.data.content.substring(0, 30) + (firstMessage.message.data.content.length > 30 ? '...' : '');
+    }
+    
+    return 'Nouvelle conversation';
+    
+  } catch (error) {
+    console.error('Erreur dans getConversationTitle:', error);
+    return 'Conversation';
+  }
+};
 
   // Formater la date
   const formatDate = (dateString) => {
@@ -82,25 +93,24 @@ const Sidebar = () => {
   };
 
   // Sélectionner une conversation
-  const handleConversationClick = (conversation) => {
+  const handleConversationClick = (conversationId) => {
     // Naviguer vers la conversation
-    navigate(`/homepage/assistantAi/${conversation.conv_id}`);
+    navigate(`/homepage/assistantAi/${conversationId}`);
   };
 
   // Créer une nouvelle conversation
   const handleNewConversation = () => {
     const uniqueId = uuidv4();
     navigate(`/homepage/assistantAi/${uniqueId}`);
-
   };
 
-
-
   return (
-    <div className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
-      <div className="sidebar-header">
+    <div className={`flex flex-col h-screen bg-white border-r border-gray-200 shadow-lg transition-all duration-300 z-50 ${
+      isCollapsed ? 'w-15' : 'w-75'
+    }`}>
+      <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50 min-h-15">
         <button 
-          className="collapse-btn"
+          className="bg-none border-none text-lg cursor-pointer p-2 rounded text-gray-500 transition-colors hover:bg-gray-200"
           onClick={() => setIsCollapsed(!isCollapsed)}
           title={isCollapsed ? 'Développer' : 'Réduire'}
         >
@@ -108,9 +118,11 @@ const Sidebar = () => {
         </button>
         {!isCollapsed && (
           <>
-            <h2 className="sidebar-title">Conversations</h2>
+            <h2 className="text-lg font-semibold text-gray-800 m-0 flex-1 text-center">
+              Conversations
+            </h2>
             <button 
-              className="new-chat-btn"
+              className="bg-blue-600 text-white border-none w-8 h-8 rounded-full text-lg cursor-pointer flex items-center justify-center transition-colors hover:bg-blue-700"
               onClick={handleNewConversation}
               title="Nouvelle conversation"
             >
@@ -121,30 +133,34 @@ const Sidebar = () => {
       </div>
       
       {!isCollapsed && (
-        <div className="conversations-list">
-          {conversations.length === 0 ? (
-            <div className="empty-state">
-              <p>Aucune conversation</p>
+        <div className="flex-1 overflow-y-auto p-2">
+          {Object.keys(conversations).length === 0 ?(
+            <div className="text-center py-10 px-5 text-gray-500">
+              <p className="mb-4">Aucune conversation</p>
               <button 
-                className="start-chat-btn"
+                className="bg-blue-600 text-white border-none py-2 px-4 rounded-md text-sm cursor-pointer transition-colors hover:bg-blue-700"
                 onClick={handleNewConversation}
               >
                 Commencer une conversation
               </button>
             </div>
           ) : (
-            conversations.map((conversation) => (
+            Object.keys(conversations).map(sessionId => (
               <div
-                key={conversation.conv_id}
-                className="conversation-item"
-                onClick={() => handleConversationClick(conversation)}
+                key={sessionId}
+                className={`flex items-center justify-between p-3 rounded-lg cursor-pointer transition-colors mb-1 relative ${
+                  sessionId === i 
+                    ? 'bg-blue-50 border border-blue-600' 
+                    : 'hover:bg-gray-100'
+                }`}
+                onClick={() => handleConversationClick(sessionId)}
               >
-                <div className="conversation-content">
-                  <div className="conversation-title">
-                    {getConversationTitle(conversation.conv_id)}
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium text-gray-800 mb-1 whitespace-nowrap overflow-hidden text-ellipsis">
+                    {getConversationTitle(sessionId)}
                   </div>
-                  <div className="conversation-date">
-                    {formatDate(conversation.lastUpdated)}
+                  <div className="text-xs text-gray-500">
+                    {formatDate(sessionId)}
                   </div>
                 </div>
               </div>
@@ -152,188 +168,6 @@ const Sidebar = () => {
           )}
         </div>
       )}
-      
-      <style jsx>{`
-        .sidebar {
-          position: fixed;
-          left: 0;
-          top: 0;
-          height: 100vh;
-          width: 300px;
-          background: #fff;
-          border-right: 1px solid #e5e7eb;
-          box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
-          display: flex;
-          flex-direction: column;
-          z-index: 1000;
-          transition: width 0.3s ease;
-        }
-        
-        .sidebar.collapsed {
-          width: 60px;
-        }
-        
-        .sidebar-header {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 16px;
-          border-bottom: 1px solid #e5e7eb;
-          background: #f9fafb;
-          min-height: 60px;
-        }
-        
-        .collapse-btn {
-          background: none;
-          border: none;
-          font-size: 18px;
-          cursor: pointer;
-          padding: 8px;
-          border-radius: 4px;
-          color: #6b7280;
-          transition: background-color 0.2s;
-        }
-        
-        .collapse-btn:hover {
-          background: #e5e7eb;
-        }
-        
-        .sidebar-title {
-          font-size: 18px;
-          font-weight: 600;
-          color: #1f2937;
-          margin: 0;
-          flex: 1;
-          text-align: center;
-        }
-        
-        .new-chat-btn {
-          background: #246bfd;
-          color: white;
-          border: none;
-          width: 32px;
-          height: 32px;
-          border-radius: 50%;
-          font-size: 18px;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: background-color 0.2s;
-        }
-        
-        .new-chat-btn:hover {
-          background: #1d56cc;
-        }
-        
-        .conversations-list {
-          flex: 1;
-          overflow-y: auto;
-          padding: 8px;
-        }
-        
-        .empty-state {
-          text-align: center;
-          padding: 40px 20px;
-          color: #6b7280;
-        }
-        
-        .empty-state p {
-          margin-bottom: 16px;
-        }
-        
-        .start-chat-btn {
-          background: #246bfd;
-          color: white;
-          border: none;
-          padding: 8px 16px;
-          border-radius: 6px;
-          font-size: 14px;
-          cursor: pointer;
-          transition: background-color 0.2s;
-        }
-        
-        .start-chat-btn:hover {
-          background: #1d56cc;
-        }
-        
-        .conversation-item {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 12px;
-          border-radius: 8px;
-          cursor: pointer;
-          transition: background-color 0.2s;
-          margin-bottom: 4px;
-          position: relative;
-        }
-        
-        .conversation-item:hover {
-          background: #f3f4f6;
-        }
-        
-        .conversation-item.active {
-          background: #e3f2fd;
-          border: 1px solid #246bfd;
-        }
-        
-        .conversation-content {
-          flex: 1;
-          min-width: 0;
-        }
-        
-        .conversation-title {
-          font-size: 14px;
-          font-weight: 500;
-          color: #1f2937;
-          margin-bottom: 4px;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-        
-        .conversation-date {
-          font-size: 12px;
-          color: #6b7280;
-        }
-        
-        .delete-btn {
-          background: none;
-          border: none;
-          color: #dc2626;
-          font-size: 18px;
-          cursor: pointer;
-          padding: 4px;
-          border-radius: 4px;
-          opacity: 0;
-          transition: opacity 0.2s, background-color 0.2s;
-          margin-left: 8px;
-        }
-        
-        .conversation-item:hover .delete-btn {
-          opacity: 1;
-        }
-        
-        .delete-btn:hover {
-          background: #fee2e2;
-        }
-        
-        @media (max-width: 768px) {
-          .sidebar {
-            width: 100%;
-            transform: translateX(-100%);
-          }
-          
-          .sidebar.collapsed {
-            width: 100%;
-          }
-          
-          .sidebar.open {
-            transform: translateX(0);
-          }
-        }
-      `}</style>
     </div>
   );
 };
