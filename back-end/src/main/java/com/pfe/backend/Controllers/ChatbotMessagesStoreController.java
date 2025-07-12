@@ -1,9 +1,13 @@
 package com.pfe.backend.Controllers;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.pfe.backend.Entities.Chatbot_messages_store;
 import com.pfe.backend.Service.ChatbotMessagesStoreService;
+import com.pfe.backend.auth.AuthenticationService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -14,7 +18,9 @@ import static org.springframework.http.ResponseEntity.ok;
 
 @RestController
 @RequestMapping("/chatbot/")
-public class ChatbotMessagesStoreController {
+@RequiredArgsConstructor
+public class ChatbotMessagesStoreController { ;
+    private final AuthenticationService service;
     @Autowired
     ChatbotMessagesStoreService chatbotMessagesStoreService;
     @PostMapping("/addMessage")
@@ -31,9 +37,16 @@ public class ChatbotMessagesStoreController {
             return null;
         }
     }
-    @GetMapping("/getMessagesGroupedBySessionId/")
-    public Map<String, List<Chatbot_messages_store>> getMessagesGroupedBySessionId() {
-        System.out.println(chatbotMessagesStoreService.getAllMessages().stream().collect(Collectors.groupingBy(Chatbot_messages_store::getSessionId)));
-        return chatbotMessagesStoreService.getAllMessages().stream().collect(Collectors.groupingBy(Chatbot_messages_store::getSessionId));
+    @GetMapping("/getMessagesGroupedBySessionId/{userId}")
+    public Map<String, List<Chatbot_messages_store>> getMessagesGroupedBySessionId(@PathVariable Long userId) {
+
+        return chatbotMessagesStoreService.getAllMessages().stream().filter(p -> {
+            {
+               Map<String,Object> data= (Map<String, Object>) p.getMessage().get("data");
+               Map<String, Object> userData = (Map<String, Object>) data.get("additional_kwargs");
+               Long UserId = Long.parseLong(userData.get("user_id").toString());
+                return UserId.equals(userId);
+            }
+        }).collect(Collectors.groupingBy(Chatbot_messages_store::getSessionId));
     }
 }

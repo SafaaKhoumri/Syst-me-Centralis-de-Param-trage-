@@ -38,4 +38,7 @@ public class Chatbot_messages_store {
     @Column(name = "user_id")
     private Integer userId;
 
+    @Column(name = "validated", columnDefinition = "boolean default false")
+    private boolean validated = false;
+
 }

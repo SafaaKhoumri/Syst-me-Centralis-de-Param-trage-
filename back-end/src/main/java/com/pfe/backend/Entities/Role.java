@@ -21,21 +21,21 @@ public class Role {
     @JsonView(menu_portail_view.PortailView.class)
     private Long id;
     @JsonView(menu_portail_view.PortailView.class)
-    private String nom_role;
+    private String nom;
 
     public void setId(Long id) {
         this.id = id;
     }
 
-    public void setNom_Role(String nom_role) {
-        this.nom_role = nom_role;
+    public void setNom(String nom_role) {
+        this.nom = nom_role;
     }
 
     public Long getId() {
         return id;
     }
 
-    public String getNom_Role() {
-        return nom_role;
+    public String getNom() {
+        return nom;
     }
 }

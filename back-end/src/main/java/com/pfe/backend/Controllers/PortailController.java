@@ -161,7 +161,7 @@ public class PortailController{
         for(Map<String,Object> r:roleList ){
             Role role = new Role();
             role.setId(Long.valueOf(r.get("id").toString()));
-            role.setNom_Role(r.get("nom").toString());
+            role.setNom(r.get("nom").toString());
             roles.add(role);
         }
         portail.setRole(roles);
@@ -336,19 +336,57 @@ public class PortailController{
         return ResponseEntity.ok().body("Portail refusé avec succès");
     }
 
+    private void recursiveaddGroupMenu(Long id_parent, Map<Object,Object> groupMenu,Long id_portail){
+        GroupMenu groupMenu1 = new GroupMenu();
+        groupMenu1.setTitle(groupMenu.get("titre").toString());
+        groupMenu1.setParent(id_parent == null ? null : groupMenuService.getGroupMenuById(id_parent).get());
+        groupMenu1.setActive(true);
+        groupMenu1.setCreePar(authenticationService.getCurrentUser().get());
+        groupMenu1.setMenuOrder(Integer.parseInt(groupMenu.get("menuOrder").toString()));
+        groupMenu1.setRole(null);
+        groupMenu1=groupMenuService.addGroupMenu(groupMenu1);
+        portailService.getPortail(id_portail).getGroupMenu().add(groupMenu1);
+        if(groupMenu.get("sous_menus") != null) {
+            List<Map<Object,Object>> sousMenus = (List<Map<Object, Object>>) groupMenu.get("sous_menus");
+            for (Map<Object,Object> sousMenu : sousMenus) {
+                if(sousMenu.containsKey("url")){
+                    Menu menu = new Menu();
+                    menu.setTitle(sousMenu.get("titre").toString());
+                    menu.setUrl(sousMenu.get("url").toString());
+                    menu.setRole(null);
+                    menu.setMenuOrder(Integer.parseInt(sousMenu.get("menuOrder").toString()));
+                    menu.setCreePar(authenticationService.getCurrentUser().get());
+                    menu.setActive(true);
+                    menu.setPortails(List.of(portailService.getPortail(id_portail)));
+                    menu.setGroupeMenu(groupMenu1);
+                    menuService.add(menu);
+                    portailService.getPortail(id_portail).getMenus().add(menu);
+                }else {
+                    recursiveaddGroupMenu(groupMenu1.getId(), sousMenu, portailService.getPortail(id_portail).getId());
+                }
+            }
+        }
+        groupMenuService.addGroupMenu(groupMenu1);
+    }
+
     @PostMapping("/validate-task")
-    public ResponseEntity<?> validateTaskPortail(@RequestBody Object o) {
-        Map<Object, Object> map = Map.copyOf((Map<Object, Object>) o);
-        map= (Map<Object, Object>) map.get("content");
+    public ResponseEntity<?> validateTaskPortail(@RequestBody Map<Object,Object> o) {
+        Map<Object, Object> map =o;
         Portail portail = new Portail();
         ArrayList<Role> roles = new ArrayList<>();
         portail.setNom(map.get("nom").toString());
         List<?> roleList = (List<?>) map.get("role");
-        if(roleList != null && roleList.isEmpty()){
+        if(roleList != null && !roleList.isEmpty()){
             for(Object r : roleList){
-                Role role = new Role();
-                role.setNom_Role(r.toString());
-                roles.add(role);
+                Role roleFromdb=roleRepository.findByNom(r.toString());
+                if(roleFromdb != null) {
+                    roles.add(roleFromdb);
+                } else {
+                    Role role = new Role();
+                    role.setNom(r.toString());
+                    roles.add(role);
+                }
+
             }
         }
 
@@ -357,7 +395,13 @@ public class PortailController{
         portail.setUtilisateur(authenticationService.getCurrentUser().get());
         portail.setIsActive(true);
         portail.setIsValid(typeValidate.VALIDATE);
-        portailService.savePortail(portail);
+        portail=portailService.savePortail(portail);
+        if(map.get("groupMenu") != null) {
+            List<Map<Object, Object>> groupMenu = (List<Map<Object, Object>>) map.get("groupMenu");
+            for (Map<Object, Object> entry : groupMenu) {
+                recursiveaddGroupMenu(null, entry, portail.getId());
+            }
+        }
         List<Map<Object,Object>> groupMenu = (List<Map<java.lang.Object,java.lang.Object>>) map.get("groupMenu");
         for( Map<Object, Object> entry : groupMenu) {
             System.out.println(entry);
