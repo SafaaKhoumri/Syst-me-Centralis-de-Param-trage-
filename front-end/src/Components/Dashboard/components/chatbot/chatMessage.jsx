@@ -12,9 +12,11 @@ const ChatMessages = ({ messages }) => {
       <Message
         key={i}
         msgKey={i}
+        id_message={msg.id}
         role={msg.role}
         content0={msg.content0}
         content={msg.content}
+        validated={msg.validated}
       />
     ))}
   </div>

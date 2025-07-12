@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import PortalTreeView from "./PortalTreeView";
 import { useAxiosInstance } from "../../hook/useAxiosInstance";
 
@@ -20,48 +20,23 @@ const TaskValidatedBar = ({ message = "Tâche validée !" }) => (
   </div>
 );
 
-const Message = ({msgKey, role, content0, content }) => {
+const Message = ({msgKey, id_message , role, content0, content , validated }) => {
+  const [task_validate,setTask_validate]=useState(validated)
   const axiosInstance = useAxiosInstance();
-  const itemValidated = new Map();
+  content0=content0.replaceAll('`',"").replaceAll('json',"")
+  console.log("id_message: ",id_message,"\nrole : ",role=='user',"\ncontent : ",content,"\ncontent0 : ",content0,'\nvalidate : ',validated)
   
-  // Utiliser sessionStorage au lieu de localStorage
-  const [taskValidated, setTaskValidated] = React.useState(()=>{
-    const storedData = sessionStorage.getItem("taskValidated");
-    if (storedData) {
-      const parsedData = Array.from(JSON.parse(storedData));
-      const item = parsedData.find(item => item.msgKey === msgKey);
-      return item ? item.validated === "true" : false;
-    }
-    return false;
-  });
-
-  // Effet pour nettoyer le localStorage au montage du composant
-  React.useEffect(() => {
-    // Vider le localStorage au démarrage de l'application
-    localStorage.removeItem("taskValidated");
-    
-    // Optionnel: Nettoyer aussi lors de la fermeture du navigateur
-    const handleBeforeUnload = () => {
-      localStorage.removeItem("taskValidated");
-    };
-    
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-    };
-  }, []);
-
-  console.log("taskValidated : ", sessionStorage.getItem("taskValidated"));
+ 
   const isUser = role === "user";
-  const showValidateButton = !isUser && content && content0 && !taskValidated;
+  const showValidateButton = !isUser && content && !validated;
   if (content0 === undefined) {
     content0 = "";
   }
-
+  console.log(showValidateButton)
+  
   function handleValidate(content) {
-    console.log("handleValidate called with content: ", content);
-    axiosInstance.post("/Portail/validate-task",content)
+    setTask_validate(true)
+    axiosInstance.post("/Portail/validate-task",content).then(res=>{console.log(res.data)})
   }
 
   return (
@@ -76,11 +51,11 @@ const Message = ({msgKey, role, content0, content }) => {
             : "bg-gray-200 text-gray-800 rounded-bl-none mr-2"
         }`}
         style={{
-          paddingTop: !isUser && taskValidated ? "48px" : undefined,
+          paddingTop: !isUser && validated ? "48px" : undefined,
         }}
       >
         {/* Affiche la barre verte uniquement si la tâche est validée */}
-        {!isUser && taskValidated && (
+        {!isUser && validated && (
           <div className="green-status-bar">
             <TaskValidatedBar />
           </div>
@@ -93,29 +68,17 @@ const Message = ({msgKey, role, content0, content }) => {
         )}
 
         {/* Affiche le bouton de validation si besoin */}
-        {(showValidateButton && !taskValidated) ? (
+        {(showValidateButton && !task_validate) ? (
           <button
             className="validate-task-btn mt-2"
             onClick={() => {
-              const data = sessionStorage.getItem("taskValidated");
-              let task = [];
-              if (data) {
-                try {
-                  task = Array.from(JSON.parse(data));
-                } catch (e) {
-                  task = [];
-                }
-              }
-              task.push({msgKey, validated: "true"});
-              setTaskValidated(true);
-              sessionStorage.setItem("taskValidated", JSON.stringify(task));
               handleValidate(content);
             }}  
           >
             Valider la tâche
           </button>
         ) : (
-          taskValidated && (
+           (showValidateButton && task_validate) &&(
             <button style={{ color:'green' }} >
               Tâche validée.
             </button>

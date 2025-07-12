@@ -20,16 +20,17 @@ const ChatApp = () => {
   const getStoredMessages = async (sessionId) => {
     try {
       const conv=await axiosInstance.get(`/chatbot/getMessage/${sessionId}`)
-      console.log("Conv :", conv);
+      console.log("conv : ",conv)
       if(conv.data==""){
-        console.log("Aucun message trouvé pour la conversation :", sessionId);
+        
         return [];
       }else{
-        console.log("Messages trouvés pour la conversation :", sessionId , "sont :", conv.data);
-        // Construire le tableau complet des messages
         const formattedMessages = conv.data.map((item) => ({
+        id:item.id,
         role: item.message.type === "human" ? "user" : "assistant",
-        content: item.message.data.content
+        content0 : item.message.data.content.includes('{') ? item.message.data.content.substring(0,item.message.data.content.indexOf('{')) : item.message.data.content,
+        content : item.message.data.content.includes('{') ?  JSON.parse(item.message.data.content.substring(item.message.data.content.indexOf('{'),item.message.data.content.lastIndexOf('}')+1)) : "",
+        validated: item.validated
         }));
         return formattedMessages;
 
@@ -59,7 +60,7 @@ const ChatApp = () => {
   // Réinitialiser les messages quand l'ID de conversation change
   useEffect(()=>{
     async function sendmessage() {
-    console.log("ID de conversation changé, rechargement des messages pour :", i);
+
     setMessages(await getStoredMessages(i));
   };
   sendmessage()
@@ -222,10 +223,19 @@ const ChatApp = () => {
     </div>
   );
 
+  if (!currentUser) {
+    return (
+      <>
+      <p>loading ...</p>
+      </>
+    )
+  }
+
+
   return (
     <div className="flex min-h-screen w-full bg-gray-100">
       <div className="flex-shrink-0 h-screen overflow-hidden">
-        <Sidebar />
+        <Sidebar User={currentUser?.id}/>
       </div>
       {/* Conteneur fixe pour le chatapp - largeur fixe basée sur la sidebar */}
       <div className="w-[600px] max-w-2xl mx-auto my-10 box-border flex flex-col h-4/5 bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-200">

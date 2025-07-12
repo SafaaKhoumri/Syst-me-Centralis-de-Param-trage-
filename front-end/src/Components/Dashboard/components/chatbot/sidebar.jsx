@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { v4 as uuidv4 } from 'uuid';
 import { useAxiosInstance} from '../../hook/useAxiosInstance';
 
-const Sidebar = () => {
+export default function Sidebar({User}) {
   const axiosInstance=useAxiosInstance();
   const [conversations, setConversations] = useState([]);
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -12,7 +12,8 @@ const Sidebar = () => {
   const { i } = useParams(); // Pour obtenir l'ID de conversation actuel
 
   const loadConversations = () => {
-    axiosInstance.get("/chatbot/getMessagesGroupedBySessionId/").then((response) => {
+    console.log("Chargement des conversations pour l'utilisateur :", User);
+    axiosInstance.get(`/chatbot/getMessagesGroupedBySessionId/${User}`).then((response) => {
       setConversations(response.data);
     })
     
@@ -172,4 +173,3 @@ const getConversationTitle = (conversationid) => {
   );
 };
 
-export default Sidebar;
