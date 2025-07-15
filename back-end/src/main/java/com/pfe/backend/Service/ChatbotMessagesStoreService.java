@@ -19,7 +19,7 @@ public class ChatbotMessagesStoreService {
         chatbotMessage.setSessionId(sessionId);
         return chatbotMessagesStoreRepo.save(chatbotMessage);
     }
-    public Chatbot_messages_store getMessageById(Long id) {
+    public Chatbot_messages_store getMessageById(Integer id) {
         return chatbotMessagesStoreRepo.findById(id).orElse(null);
     }
     public List<Chatbot_messages_store> getbySessionId(String SessionId) {
@@ -31,5 +31,7 @@ public class ChatbotMessagesStoreService {
     public List<Chatbot_messages_store> getAllMessages() {
         return chatbotMessagesStoreRepo.findAll();
     }
-
+    public Chatbot_messages_store save(Chatbot_messages_store chatbotMessage) {
+        return chatbotMessagesStoreRepo.save(chatbotMessage);
+    }
 }

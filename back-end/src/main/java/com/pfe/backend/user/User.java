@@ -8,10 +8,8 @@ import jakarta.persistence.*;
 
 import java.util.Collection;
 import java.util.List;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+
+import lombok.*;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
@@ -20,6 +18,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@ToString(exclude = {"tokens"})  // ✅ Exclure tokens de toString()
+@EqualsAndHashCode(exclude = {"tokens"})  // ✅ Exclure tokens de equals/hashCode
 @Table(name = "_user")
 public class User implements UserDetails {
 

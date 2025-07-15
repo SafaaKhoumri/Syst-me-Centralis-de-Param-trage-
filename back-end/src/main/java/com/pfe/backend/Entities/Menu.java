@@ -10,6 +10,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -39,7 +40,7 @@ public class Menu extends AbstractMenu {
 
     @JsonView({ menu_portail_view.withoutGroupMenu.class, menu_portail_view.MenuWithoutGroupMenu.class })
     @ManyToMany
-    private List<Portail> portails;
+    private List<Portail> portails=new ArrayList<>();
 
     public List<Portail> getPortails() {
         return portails;

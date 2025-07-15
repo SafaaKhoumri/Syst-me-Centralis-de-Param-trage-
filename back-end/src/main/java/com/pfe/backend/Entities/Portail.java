@@ -60,7 +60,7 @@ public class Portail {
 
     private boolean isActive = true;
 
-    private typeValidate isValid = typeValidate.WAITING;
+    private typeValidate isValid;
 
     public List<Menu> getMenus() {
         return menus;
