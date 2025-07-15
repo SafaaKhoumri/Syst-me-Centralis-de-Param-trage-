@@ -5,15 +5,17 @@ import axios from "axios";
 import createAxiosInstance from "../../axiosCustm/axiosConf";
 import { v4 as uuidv4 } from 'uuid';
 import { useParams } from 'react-router-dom';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate , useLocation } from 'react-router-dom';
 import Sidebar from "./sidebar";
 import { useAxiosInstance } from "../../hook/useAxiosInstance";
 
 
 const ChatApp = () => {
+  const location = useLocation();
   const { i } = useParams();
+  const p = location.state?.portal || '{}'; // Récupérer l'état du portal depuis la navigation
   const axiosInstance = useAxiosInstance();
-  console.log("ID de la conversation :", i);
+  console.log("ID de la conversation :", i,"portal : ",p);
   const [messages, setMessages] = useState([]);
   
   // Fonction utilitaire pour gérer le localStorage

@@ -4,6 +4,7 @@ import { useSidebar } from "./SidebarContext";
 import { jwtDecode } from "jwt-decode";
 import { useAxiosInstance } from "../hook/useAxiosInstance";
 import { Eye, EyeOff } from "lucide-react";
+import { v4 as uuidv4 } from 'uuid';
 
 export function Sidebar() {
   const axiosInstance = useAxiosInstance();
@@ -90,7 +91,7 @@ export function Sidebar() {
     navigate("/");
   };
 
-  let i=1;
+  let i=uuidv4();
 
   return (
     <>

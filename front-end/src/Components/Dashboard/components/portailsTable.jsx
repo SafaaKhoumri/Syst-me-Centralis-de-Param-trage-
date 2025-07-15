@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { Search, Eye, Edit, Trash2, AlertCircle } from "lucide-react";
+import { Search, Eye, Edit, Trash2, AlertCircle, Wand2 } from "lucide-react";
 import { useAxiosInstance } from "../hook/useAxiosInstance";
 import { PortalSearch } from "./portailSearch_Input";
+import axios from "axios";
+import { useNavigate } from "react-router-dom";   
+import { v4 as uuidv4 } from 'uuid';
 
 export function PortailsTable({ onEdit, onDelete, onUpdate }) {
   const [portails, setPortails] = useState([]);
@@ -16,6 +19,7 @@ export function PortailsTable({ onEdit, onDelete, onUpdate }) {
   const [editPortal, setEditPortal] = useState(null);
   const [roles, setRoles] = useState([]);
   const axiosInstance = useAxiosInstance();
+  const navigate = useNavigate();
 
   useEffect(() => {
   const fetchRoles = async () => {
@@ -34,6 +38,7 @@ export function PortailsTable({ onEdit, onDelete, onUpdate }) {
       setLoading(true);
         
         await axiosInstance.get("Portail/getAll").then(response =>{
+          console.log("Portails récupérés:", response.data);
           setPortails(response.data);
           setLoading(false);
         }).catch(error => {
@@ -55,7 +60,7 @@ export function PortailsTable({ onEdit, onDelete, onUpdate }) {
 
   // Filtrer les portails en fonction du terme de recherche
   const filteredPortails = portails.filter(
-    portal => portal.nom.toLowerCase().includes(searchTerm.toLowerCase())
+    portal => portal.name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   // Fonction pour ouvrir la modal avec les détails du portail
@@ -146,7 +151,7 @@ export function PortailsTable({ onEdit, onDelete, onUpdate }) {
           
           <div className="px-6 py-4">
             <div className="bg-blue-50 rounded-lg p-4 mb-4">
-              <h4 className="text-lg font-semibold text-blue-800 mb-2">{portal.nom || portal.name}</h4>
+              <h4 className="text-lg font-semibold text-blue-800 mb-2">{portal.name || portal.name}</h4>
               <p className="text-sm text-gray-600">ID: {portal.id}</p>
               <p className="text-sm text-gray-600">Créé le: {formatDate(portal.date_creation || portal.date)}</p>
               <p className="text-sm text-gray-600">
@@ -275,7 +280,7 @@ export function PortailsTable({ onEdit, onDelete, onUpdate }) {
 
   // Popup stylée pour modifier le nom du portail
   function EditPortalModal({ portal, onClose, onSave, roles }) {
-  const [name, setName] = useState(portal?.name || portal?.nom || "");
+  const [name, setName] = useState(portal?.name || portal?.name || "");
   // Initialiser selectedRoles avec les objets rôles complets correspondant aux anciens rôles du portail
   const [selectedRoles, setSelectedRoles] = useState(() => {
     let portalRoles = [];
@@ -341,6 +346,8 @@ export function PortailsTable({ onEdit, onDelete, onUpdate }) {
       setLoading(false);
     }
   };
+
+  
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
@@ -473,6 +480,18 @@ export function PortailsTable({ onEdit, onDelete, onUpdate }) {
         </td>
         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
           <div className="flex space-x-2">
+            <button 
+              onClick={() => {const i=uuidv4();
+                navigate(`/homepage/assistantAi/${i}`, {
+                  state: {
+                    portal: portal
+                  }
+                })}} 
+              className="text-purple-600 hover:text-purple-800 transition-colors"
+              title="utilisez AI pour modifier le portail"
+            >
+              <Wand2 size={18} />
+            </button>
             <button 
               onClick={() => openDetailsModal(portal)} 
               className="text-blue-600 hover:text-blue-800 transition-colors"

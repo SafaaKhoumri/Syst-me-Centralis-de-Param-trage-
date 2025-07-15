@@ -1,6 +1,15 @@
 import React, { useState } from "react";
 
-// Utilisation : <PortalTreeView portal={monObjetJson} />
+// Fonction utilitaire pour trier par menuOrder
+const sortByMenuOrder = (items) => {
+  if (!Array.isArray(items)) return items;
+  
+  return [...items].sort((a, b) => {
+    const orderA = a.menuOrder || 0;
+    const orderB = b.menuOrder || 0;
+    return orderA - orderB;
+  });
+};
 
 function MenuTree({ node, level = 0 }) {
   const [expanded, setExpanded] = useState({});
@@ -21,7 +30,7 @@ function MenuTree({ node, level = 0 }) {
             {Array.isArray(node.sous_menus) && node.sous_menus.length === 0 && (
               <div style={{ color: "#888" }}>Aucun sous-menu</div>
             )}
-            {Array.isArray(node.sous_menus) && node.sous_menus.map((child, idx) =>
+            {Array.isArray(node.sous_menus) && sortByMenuOrder(node.sous_menus).map((child, idx) =>
               <MenuTree key={child.id || idx} node={child} level={level + 1} />
             )}
           </div>
@@ -55,11 +64,12 @@ function MenuTree({ node, level = 0 }) {
 
 export default function PortalTreeView({ portal }) {
   if (!portal) return <div>Aucun portail à afficher</div>;
+  
   return (
     <div style={{ fontFamily: "monospace", fontSize: "1rem" }}>
       <div>
         <p>{portal.content0}</p>
-        <span style={{ fontWeight: "bold", fontSize: "1.15em" }}>🌐 Portail : {portal.content.nom}</span>
+        <span style={{ fontWeight: "bold", fontSize: "1.15em" }}>🌐 Portail : {portal.content.nom}</span>
         <span style={{ color: "#888", marginLeft: 8 }}>(id: {portal.content.id ?? "null"})</span>
       </div>
       <div style={{ marginLeft: 16 }}>
@@ -71,9 +81,9 @@ export default function PortalTreeView({ portal }) {
             <span style={{ color: "#888" }}>Aucun</span>
           )}
         </div>
-        <div style={{ marginTop: 8, fontWeight: "bold" }}>GroupMenus :</div>
+        <div style={{ marginTop: 8, fontWeight: "bold" }}>GroupMenus :</div>
         {Array.isArray(portal.content.groupMenu) && portal.content.groupMenu.length > 0 ? (
-          portal.content.groupMenu.map((gm, idx) => (
+          sortByMenuOrder(portal.content.groupMenu).map((gm, idx) => (
             <MenuTree key={gm.id || idx} node={gm} level={1} />
           ))
         ) : (

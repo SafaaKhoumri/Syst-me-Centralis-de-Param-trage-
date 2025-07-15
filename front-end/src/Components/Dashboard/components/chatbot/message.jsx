@@ -23,7 +23,7 @@ const TaskValidatedBar = ({ message = "Tâche validée !" }) => (
 const Message = ({msgKey, id_message , role, content0, content , validated }) => {
   const [task_validate,setTask_validate]=useState(validated)
   const axiosInstance = useAxiosInstance();
-  content0=content0.replaceAll('`',"").replaceAll('json',"")
+  content0= content0!=null ? content0.replaceAll('`',"").replaceAll('json',"") : null
   console.log("id_message: ",id_message,"\nrole : ",role=='user',"\ncontent : ",content,"\ncontent0 : ",content0,'\nvalidate : ',validated)
   
  
@@ -32,11 +32,10 @@ const Message = ({msgKey, id_message , role, content0, content , validated }) =>
   if (content0 === undefined) {
     content0 = "";
   }
-  console.log(showValidateButton)
   
   function handleValidate(content) {
     setTask_validate(true)
-    axiosInstance.post("/Portail/validate-task",content).then(res=>{console.log(res.data)})
+    axiosInstance.post("/Portail/validate-task",{content,id_message}).then(res=>{console.log(res.data)})
   }
 
   return (

@@ -101,6 +101,7 @@ const getConversationTitle = (conversationid) => {
 
   // Créer une nouvelle conversation
   const handleNewConversation = () => {
+    window.dispatchEvent(new Event('conversationsUpdated'));
     const uniqueId = uuidv4();
     navigate(`/homepage/assistantAi/${uniqueId}`);
   };
