@@ -35,7 +35,7 @@ const Message = ({msgKey, id_message , role, content0, content , validated }) =>
   
   function handleValidate(content) {
     setTask_validate(true)
-    axiosInstance.post("/Portail/validate-task",{content,id_message}).then(res=>{console.log(res.data)})
+    axiosInstance.post("/Portail/validate-task",{content,id_message}).then(res=>{"le portail cree : ",console.log(res.data)})
   }
 
   return (

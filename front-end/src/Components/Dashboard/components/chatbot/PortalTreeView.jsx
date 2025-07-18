@@ -43,7 +43,7 @@ function MenuTree({ node, level = 0 }) {
   if (node.type === "Menu") {
     return (
       <div style={{ marginLeft: level * 24 }}>
-        <span>🔗 <b>{node.title}</b> <span style={{ color: "#888" }}>(Menu, ordre: {node.menuOrder})</span></span>
+        <span>🔗 <b>{node.titre}</b> <span style={{ color: "#888" }}>(Menu, ordre: {node.menuOrder})</span></span>
         <div style={{ fontSize: "0.95em", color: "#666", marginLeft: 16 }}>
           URL: <code>{node.url}</code>
         </div>
@@ -76,7 +76,7 @@ export default function PortalTreeView({ portal }) {
         <div>
           <b>Role(s):</b>{" "}
           {portal.content.role ? (
-            Array.isArray(portal.content.role) ? portal.content.role.join(", ") : portal.content.role
+            Array.isArray(portal.content.role) ? portal.content.role.map(r=>r.nom): portal.content.role.nom
           ) : (
             <span style={{ color: "#888" }}>Aucun</span>
           )}

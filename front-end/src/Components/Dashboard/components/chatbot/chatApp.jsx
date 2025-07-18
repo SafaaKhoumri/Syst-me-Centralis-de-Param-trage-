@@ -55,18 +55,40 @@ const ChatApp = () => {
     }
   };
 
-  
+  useEffect(() => {
+     setMessages((prevMessages) => [
+        ...prevMessages,
+        {
+          role: "assistant",
+          content0: `Bienvenue dans l'assistant AI pour le portail ${p.name}. Comment puis-je vous aider aujourd'hui ?`,
+          content: "",
+        },
+      ])
+  }, [p]);
 
 
   
-  // Réinitialiser les messages quand l'ID de conversation change
-  useEffect(()=>{
-    async function sendmessage() {
-
-    setMessages(await getStoredMessages(i));
-  };
-  sendmessage()
-  }, [i]);
+useEffect(() => {
+  async function loadMessages() {
+    const storedMessages = await getStoredMessages(i);
+    
+    // Si aucun message stocké, ajouter le message de bienvenue
+    if (storedMessages.length === 0 && p.name) {
+      setMessages([
+        {
+          role: "assistant",
+          content0: `Bienvenue dans l'assistant AI pour le portail ${p.name}. Comment puis-je vous aider aujourd'hui ?`,
+          content: "",
+        },
+      ]);
+    } else {
+      // Sinon, charger les messages stockés
+      setMessages(storedMessages);
+    }
+  }
+  
+  loadMessages();
+}, [i, p.name]); // Ajouter p.name dans les dépendances
 
   console.log("Messages initiaux :", messages);
   
@@ -123,6 +145,7 @@ const ChatApp = () => {
           query: userInput,
           user_id: currentUser?.id || null,
           session_id: i,
+          portal: p.name ? p : null,
         },
         { signal: controller.signal }
       );
