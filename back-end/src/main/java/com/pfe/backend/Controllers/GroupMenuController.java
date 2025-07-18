@@ -161,38 +161,6 @@ public class GroupMenuController {
         return groupMenuService.getAllGroupMenu();
     }
 
-    @JsonView(menu_portail_view.getAllGroupMenu_to_frontend.class)
-    @GetMapping("/getAll")
-    public Map<Object , List<Map<Object,Object>>> getAll() {
-        Map<Object , List<Map<Object,Object>>> data=new HashMap<>();
-
-        List<Map<Object,Object>> Listportail;
-        for(Portail p:portailService.getAllPortail()){
-            Listportail=new ArrayList<>();
-            if(p.getGroupMenu().isEmpty()){
-                data.put(p.getId(),null);
-                continue;
-            };
-        for(GroupMenu g:p.getGroupMenu().stream().filter(g->g.getIsActive()).toList()){
-
-            Map<Object,Object> groupMenuMap=new HashMap<>();
-            if(g.getParent()==null){
-            groupMenuMap.put("id",g.getId());
-            groupMenuMap.put("title",g.getTitle());
-            groupMenuMap.put("createdBy",g.getCreePar().getFullname());
-            groupMenuMap.put("menuOrder",g.getMenuOrder());
-            groupMenuMap.put("sous_menus",g.getSous_menus());
-            groupMenuMap.put("isActive",g.getIsActive());
-            Listportail.add(groupMenuMap);}
-
-
-        }
-            data.put(p.getId(),Listportail);
-        }
-        return data;
-
-    }
-
 
     @PostMapping("/moveup")
     public ResponseEntity<?> moveup(@RequestBody Object menu,@RequestParam Long id_portail){
@@ -273,6 +241,38 @@ public class GroupMenuController {
             }
         }
         return ResponseEntity.ok("ok");
+    }
+
+    @JsonView(menu_portail_view.getAllGroupMenu_to_frontend.class)
+    @GetMapping("/getAll")
+    public Map<Object , List<Map<Object,Object>>> getAll() {
+        Map<Object , List<Map<Object,Object>>> data=new HashMap<>();
+
+        List<Map<Object,Object>> Listportail;
+        for(Portail p:portailService.getAllPortail()){
+            Listportail=new ArrayList<>();
+            if(p.getGroupMenu().isEmpty()){
+                data.put(p.getId(),null);
+                continue;
+            };
+            for(GroupMenu g:p.getGroupMenu().stream().filter(g->g.getIsActive()).toList()){
+
+                Map<Object,Object> groupMenuMap=new HashMap<>();
+                if(g.getParent()==null){
+                    groupMenuMap.put("id",g.getId());
+                    groupMenuMap.put("title",g.getTitle());
+                    groupMenuMap.put("createdBy",g.getCreePar().getFullname());
+                    groupMenuMap.put("menuOrder",g.getMenuOrder());
+                    groupMenuMap.put("sous_menus",g.getSous_menus());
+                    groupMenuMap.put("isActive",g.getIsActive());
+                    Listportail.add(groupMenuMap);}
+
+
+            }
+            data.put(p.getId(),Listportail);
+        }
+        return data;
+
     }
 
 

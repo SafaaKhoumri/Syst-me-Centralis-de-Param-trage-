@@ -15,4 +15,5 @@ public interface PortailRepository extends JpaRepository <Portail ,Long> {
     public List<Portail> findByNomContainingIgnoreCase(String nom);
     public boolean existsByNom(String nom);
     public boolean existsByNomAndIdNot(String nom, Long id);
+    public Portail findByNom(String nom);
 }

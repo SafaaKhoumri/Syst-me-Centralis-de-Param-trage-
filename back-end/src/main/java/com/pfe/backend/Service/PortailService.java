@@ -210,4 +210,7 @@ public class PortailService {
     public boolean existsByNomAndIdNot(String nom, Long id) {
         return portailRepository.existsByNomAndIdNot(nom, id);
     }
+    public Portail findByNom(String nom) {
+        return portailRepository.findByNom(nom);
+    }
 }

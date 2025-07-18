@@ -264,9 +264,12 @@ public class PortailController{
 
     public Map<Object, Object> recursiveSousMenu(AbstractMenu groupMenu) {
         Map<Object, Object> sousMenuMap = new HashMap<>();
-        sousMenuMap.put("id", groupMenu.getId());
-        sousMenuMap.put("title", groupMenu.getTitle());
-        sousMenuMap.put("menuOrder", groupMenu.getMenuOrder());
+        sousMenuMap.put("id", ((GroupMenu) groupMenu).getId());
+        sousMenuMap.put("title", ((GroupMenu)groupMenu).getTitle());
+        sousMenuMap.put("menuOrder", ((GroupMenu)groupMenu).getMenuOrder());
+        sousMenuMap.put("role", ((GroupMenu)groupMenu).getRole());
+
+
 
         // Récursion corrigée
         if(groupMenu instanceof GroupMenu){
@@ -396,7 +399,7 @@ public class PortailController{
             for (Map<Object,Object> sousMenu : sousMenus) {
                 if(sousMenu.containsKey("url")){
                     Menu menu = new Menu();
-                    menu.setTitle(sousMenu.get("title").toString());
+                    menu.setTitle(sousMenu.get("titre").toString());
                     menu.setUrl(sousMenu.get("url").toString());
                     menu.setRole(null);
                     menu.setMenuOrder(Integer.parseInt(sousMenu.get("menuOrder").toString()));
@@ -432,62 +435,209 @@ public class PortailController{
             }
         }
         groupMenuService.addGroupMenu(groupMenu1);
+
+
     }
 
-    @PostMapping("/validate-task")
-    public ResponseEntity<?> validateTaskPortail(@RequestBody Map<Object,Object> o) {
-        System.out.println("id_message: " + o.get("id_message"));
-        Map<Object, Object> map =(Map<Object, Object>) o.get("content");
-        Portail portail = new Portail();
-        ArrayList<Role> roles = new ArrayList<>();
-        portail.setNom(map.get("nom").toString());
-        portail.setIsValid(authenticationService.getCurrentUser().get().getRole()== com.pfe.backend.user.Role.ADMIN ? typeValidate.VALIDATE : typeValidate.WAITING);
-        List<?> roleList = (List<?>) map.get("role");
-        if(roleList != null && !roleList.isEmpty()){
-            for(Object r : roleList){
-                Role roleFromdb=roleRepository.findByNom(r.toString());
-                if(roleFromdb != null) {
-                    roles.add(roleFromdb);
-                } else {
-                    Role role = new Role();
-                    role.setNom(r.toString());
-                    roleRepository.save(role);
-                    roles.add(role);
+
+    public void recursiveaddGroupMenutoPortail(Long id_portail,Map<Object,Object> groupMenu,Long id_parent) {
+        if(id_parent==null){
+            Portail portail = portailService.getPortail(id_portail);
+            try {
+                GroupMenu groupMenu1 = groupMenuService.getGroupMenuById(Long.valueOf(String.valueOf(groupMenu.get("id")))).get();
+                groupMenu1.setTitle(groupMenu.get("titre").toString());
+                groupMenu1.setParent(null);
+                groupMenu1.setActive(true);
+                groupMenu1.setCreePar(authenticationService.getCurrentUser().get());
+                groupMenu1.setMenuOrder(Integer.parseInt(groupMenu.get("menuOrder").toString()));
+                groupMenu1.setRole(null);
+                groupMenu1.setSous_menus(new ArrayList<AbstractMenu>());
+                groupMenu1 = groupMenuService.addGroupMenu(groupMenu1);
+                portail.getGroupMenu().add(groupMenu1);
+                if (groupMenu.get("sous_menus") != null) {
+                    for (Map<Object, Object> entry : (List<Map<Object, Object>>) groupMenu.get("sous_menus")) {
+                        recursiveaddGroupMenutoPortail(portail.getId(), entry, groupMenu1.getId());
+                    }
+                }
+
+            }catch (Exception e){
+                GroupMenu groupMenu1 = new GroupMenu();
+                groupMenu1.setTitle(groupMenu.get("titre").toString());
+                groupMenu1.setParent(null);
+                groupMenu1.setActive(true);
+                groupMenu1.setCreePar(authenticationService.getCurrentUser().get());
+                groupMenu1.setMenuOrder(Integer.parseInt(groupMenu.get("menuOrder").toString()));
+                groupMenu1.setRole(null);
+                groupMenu1.setSous_menus(new ArrayList<AbstractMenu>());
+                groupMenu1 = groupMenuService.addGroupMenu(groupMenu1);
+                portail.getGroupMenu().add(groupMenu1);
+                if (groupMenu.get("sous_menus") != null) {
+                    for (Map<Object, Object> entry : (List<Map<Object, Object>>) groupMenu.get("sous_menus")) {
+                        recursiveaddGroupMenutoPortail(portail.getId(), entry, groupMenu1.getId());
+                    }
                 }
 
             }
-        }
-
-        portail.setRole(roles);
-        portail.setDate_creation(LocalDateTime.now());
-        portail.setUtilisateur(authenticationService.getCurrentUser().get());
-        portail.setIsActive(true);
-        portail=portailService.savePortail(portail);
-
-        // Tracer l'ajout du portail dans la table Modification
-        Modification modification = new Modification();
-        modification.getPortails().add(portail);
-        LocalDateTime currentDateTime = LocalDateTime.now();
-        modification.setDate_creation(currentDateTime);
-        modification.setUser(authenticationService.getCurrentUser().get());
-        modification.setAction("Create");
-        modification.setPortail_name(portail.getNom());
-        modification.setDescription("Ajout du portail " + portail.getNom());
-        modification.setMenu_name(null);
-        modificationService.addModification(modification);
-        if(map.get("groupMenu") != null) {
-            List<Map<Object, Object>> groupMenu = (List<Map<Object, Object>>) map.get("groupMenu");
-            for (Map<Object, Object> entry : groupMenu) {
-                recursiveaddGroupMenu(null, entry, portail.getId());
+        }else{
+            if(groupMenu.containsKey("url")){
+                try {
+                    Menu menu = menuService.getMenuById(Long.valueOf(String.valueOf(groupMenu.get("id"))));
+                    menu.setTitle(groupMenu.get("titre").toString());
+                    menu.setUrl(groupMenu.get("url").toString());
+                    menu.setRole(null);
+                    menu.setMenuOrder(Integer.parseInt(groupMenu.get("menuOrder").toString()));
+                    menu.setCreePar(authenticationService.getCurrentUser().get());
+                    menu.setActive(true);
+                    Portail portail = portailService.getPortail(id_portail);
+                    menu.getPortails().add(portail);
+                    GroupMenu parentGroupMenu = groupMenuService.getGroupMenuById(id_parent).get();
+                    menu.setGroupeMenu(parentGroupMenu);
+                    menu = menuService.add(menu);
+                    parentGroupMenu.getSous_menus().add(menu);
+                    groupMenuService.addGroupMenu(parentGroupMenu);
+                }catch (Exception e) {
+                    Menu menu = new Menu();
+                    menu.setTitle(groupMenu.get("titre").toString());
+                    menu.setUrl(groupMenu.get("url").toString());
+                    menu.setRole(null);
+                    menu.setMenuOrder(Integer.parseInt(groupMenu.get("menuOrder").toString()));
+                    menu.setCreePar(authenticationService.getCurrentUser().get());
+                    menu.setActive(true);
+                    Portail portail = portailService.getPortail(id_portail);
+                    menu.getPortails().add(portail);
+                    GroupMenu parentGroupMenu = groupMenuService.getGroupMenuById(id_parent).get();
+                    menu.setGroupeMenu(parentGroupMenu);
+                    menu = menuService.add(menu);
+                    parentGroupMenu.getSous_menus().add(menu);
+                    groupMenuService.addGroupMenu(parentGroupMenu);
+                }
+            }else {
+                try {
+                    GroupMenu parentGroupMenu = groupMenuService.getGroupMenuById(id_parent).get();
+                    GroupMenu groupMenu1 = groupMenuService.getGroupMenuById(Long.valueOf(String.valueOf(groupMenu.get("id")))).get();
+                    groupMenu1.setTitle(groupMenu.get("titre").toString());
+                    groupMenu1.setParent(parentGroupMenu);
+                    groupMenu1.setActive(true);
+                    groupMenu1.setCreePar(authenticationService.getCurrentUser().get());
+                    groupMenu1.setMenuOrder(Integer.parseInt(groupMenu.get("menuOrder").toString()));
+                    groupMenu1.setRole(null);
+                    groupMenu1.setSous_menus(new ArrayList<AbstractMenu>());
+                    groupMenu1 = groupMenuService.addGroupMenu(groupMenu1);
+                    parentGroupMenu.getSous_menus().add(groupMenu1);
+                    groupMenuService.addGroupMenu(parentGroupMenu);
+                    if (groupMenu.get("sous_menus") != null) {
+                        for (Map<Object, Object> entry : (List<Map<Object, Object>>) groupMenu.get("sous_menus")) {
+                            recursiveaddGroupMenutoPortail(id_portail, entry, groupMenu1.getId());
+                        }
+                    }
+                }catch (Exception e){
+                    GroupMenu parentGroupMenu = groupMenuService.getGroupMenuById(id_parent).get();
+                    GroupMenu groupMenu1 = new GroupMenu();
+                    groupMenu1.setTitle(groupMenu.get("titre").toString());
+                    groupMenu1.setParent(parentGroupMenu);
+                    groupMenu1.setActive(true);
+                    groupMenu1.setCreePar(authenticationService.getCurrentUser().get());
+                    groupMenu1.setMenuOrder(Integer.parseInt(groupMenu.get("menuOrder").toString()));
+                    groupMenu1.setRole(null);
+                    groupMenu1.setSous_menus(new ArrayList<AbstractMenu>());
+                    groupMenu1 = groupMenuService.addGroupMenu(groupMenu1);
+                    parentGroupMenu.getSous_menus().add(groupMenu1);
+                    groupMenuService.addGroupMenu(parentGroupMenu);
+                    if (groupMenu.get("sous_menus") != null) {
+                        for (Map<Object, Object> entry : (List<Map<Object, Object>>) groupMenu.get("sous_menus")) {
+                            recursiveaddGroupMenutoPortail(id_portail, entry, groupMenu1.getId());
+                        }
+                    }
+                }
             }
         }
-        List<Map<Object,Object>> groupMenu = (List<Map<java.lang.Object,java.lang.Object>>) map.get("groupMenu");
-        for( Map<Object, Object> entry : groupMenu) {
-            System.out.println(entry);
+    }
+
+
+    @PostMapping("/validate-task")
+    public ResponseEntity<?> validateTaskPortail(@RequestBody Map<Object,Object> o) {
+        Map<Object, Object> map =(Map<Object, Object>) o.get("content");
+        if(portailService.findByNom(map.get("nom").toString())!=null){
+            Portail portail = portailService.findByNom(map.get("nom").toString());
+            portail.setNom(map.get("nom").toString());
+            portail.setRole(map.get("role") != null ? ((List<Map<Object, Object>>) map.get("role")).stream()
+                    .map(roleMap -> {
+                        try{
+                            Role roleFromDb = roleRepository.findById(Long.valueOf(roleMap.get("id").toString())).orElse(null);
+                            return roleFromDb;
+                        }catch (NullPointerException e){
+                            Role role = new Role();
+                            role.setId(Long.valueOf(roleMap.get("id").toString()));
+                            role.setNom(roleMap.get("nom").toString());
+                            roleRepository.save(role);
+                            return role;
+                        }
+
+
+                    }).collect(Collectors.toList()) : new ArrayList<>());
+            portail.setIsValid(authenticationService.getCurrentUser().get().getRole() == com.pfe.backend.user.Role.ADMIN ? typeValidate.VALIDATE : typeValidate.WAITING);
+            portail.setDate_creation(LocalDateTime.now());
+            portail.setUtilisateur(authenticationService.getCurrentUser().get());
+            portail.setIsActive(true);
+            portail.setGroupMenu(new ArrayList<GroupMenu>());
+            portail.setMenus(new ArrayList<Menu>());
+            portail=portailService.savePortail(portail);
+            for(Map<Object, Object> entry : (List<Map<Object, Object>>) map.get("groupMenu")) {
+                recursiveaddGroupMenutoPortail(portail.getId(), entry, null);
+            }
+        }else {
+            Portail portail = new Portail();
+            ArrayList<Role> roles = new ArrayList<>();
+            portail.setNom(map.get("nom").toString());
+            portail.setIsValid(authenticationService.getCurrentUser().get().getRole() == com.pfe.backend.user.Role.ADMIN ? typeValidate.VALIDATE : typeValidate.WAITING);
+            List<?> roleList = (List<?>) map.get("role");
+            if (roleList != null && !roleList.isEmpty()) {
+                for (Object r : roleList) {
+                    Role roleFromdb = roleRepository.findByNom(r.toString());
+                    if (roleFromdb != null) {
+                        roles.add(roleFromdb);
+                    } else {
+                        Role role = new Role();
+                        role.setNom(r.toString());
+                        roleRepository.save(role);
+                        roles.add(role);
+                    }
+
+                }
+            }
+
+            portail.setRole(roles);
+            portail.setDate_creation(LocalDateTime.now());
+            portail.setUtilisateur(authenticationService.getCurrentUser().get());
+            portail.setIsActive(true);
+            portail = portailService.savePortail(portail);
+
+            // Tracer l'ajout du portail dans la table Modification
+            Modification modification = new Modification();
+            modification.getPortails().add(portail);
+            LocalDateTime currentDateTime = LocalDateTime.now();
+            modification.setDate_creation(currentDateTime);
+            modification.setUser(authenticationService.getCurrentUser().get());
+            modification.setAction("Create");
+            modification.setPortail_name(portail.getNom());
+            modification.setDescription("Ajout du portail " + portail.getNom());
+            modification.setMenu_name(null);
+            modificationService.addModification(modification);
+            if (map.get("groupMenu") != null) {
+                List<Map<Object, Object>> groupMenu = (List<Map<Object, Object>>) map.get("groupMenu");
+                for (Map<Object, Object> entry : groupMenu) {
+                    recursiveaddGroupMenu(null, entry, portail.getId());
+                }
+            }
+            List<Map<Object, Object>> groupMenu = (List<Map<java.lang.Object, java.lang.Object>>) map.get("groupMenu");
+            for (Map<Object, Object> entry : groupMenu) {
+                System.out.println(entry);
+            }
+            Chatbot_messages_store chatbotMessagesStore = chatbotMessagesStoreService.getMessageById(Integer.valueOf(o.get("id_message").toString()));
+            chatbotMessagesStore.setValidated(true);
+            chatbotMessagesStoreService.save(chatbotMessagesStore);
+
         }
-        Chatbot_messages_store chatbotMessagesStore = chatbotMessagesStoreService.getMessageById(Integer.valueOf(o.get("id_message").toString()));
-        chatbotMessagesStore.setValidated(true);
-        chatbotMessagesStoreService.save(chatbotMessagesStore);
         return ResponseEntity.ok("tache valide");
     }
 }
