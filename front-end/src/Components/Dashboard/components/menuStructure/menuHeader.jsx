@@ -11,7 +11,7 @@ export default function MenuHeader({ activePortal, setActivePortal, portails, ha
             onChange={(e) => setActivePortal(Number(e.target.value))}
             className="appearance-none border rounded-md px-4 py-2 pr-8 bg-white"
           >
-            {portails.map(portail => (
+            {Array.from(portails).map(portail => (
               <option key={portail.id} value={portail.id}>
                 {portail.name}
               </option>

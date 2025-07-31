@@ -2,7 +2,6 @@ package com.pfe.backend.config;
 
 import com.pfe.backend.auditing.ApplicationAuditAware;
 import com.pfe.backend.user.UserRepository;
-import jakarta.persistence.criteria.CriteriaBuilder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

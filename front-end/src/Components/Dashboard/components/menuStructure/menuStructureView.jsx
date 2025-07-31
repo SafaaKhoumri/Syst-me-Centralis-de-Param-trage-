@@ -131,7 +131,7 @@ function MenuStructureView() {
   };
 
   // Scroll to last modified item after menus update
-  useEffect(() => {
+ /* useEffect(() => {
     if (lastModifiedItemId && itemRefs.current[lastModifiedItemId]) {
       expandParents(lastModifiedItemId, allMenus);
       setTimeout(() => {
@@ -147,7 +147,7 @@ function MenuStructureView() {
       }, 100);
     }
   }, [allMenus, lastModifiedItemId, scrollToItem]);
-
+*/
   // Fonction pour basculer l'état déplié d'un élément
   const toggleExpand = (id) => {
     saveScrollPosition(); // Sauvegarde la position avant d'ouvrir/fermer
@@ -240,6 +240,7 @@ function MenuStructureView() {
   
       if (editingItem) {
         savedItem = { ...formData };
+        console.log("savedItem est :", savedItem);
         await axiosInstance.post(`/groupmenu/update/${formData.id}?id_portail=${activePortal}`, savedItem);
         enqueueSnackbar('La modification a bien été réalisée', { variant: 'success' });
         await axiosInstance.get('/groupmenu/getAll').then(response => {
@@ -294,6 +295,7 @@ function MenuStructureView() {
             enqueueSnackbar("le menu est bien ajouté", { variant: 'success' });
           });
         } else if (modalType === 'group' && savedItem.parent === null) {
+          console.log("le portail actif est :", activePortal);
           await axiosInstance.post(`/groupmenu/add?id_portail=${activePortal}`, savedItem).then(response => {
             enqueueSnackbar("le groupe de menu est bien ajouté", { variant: 'success' });
           });
@@ -327,7 +329,7 @@ function MenuStructureView() {
     item.parent == undefined ? item.parent = parentItems?.id : null;
     console.log("Données envoyées au backend (REORDER):", item);
 
-    await axiosInstance.post('/groupmenu/moveup', item);
+    await axiosInstance.post(`/groupmenu/moveup?id_portail=${activePortal}`, item);
     await axiosInstance.get('/groupmenu/getAll').then(response => {
       setAllMenus(
         response.data
@@ -366,7 +368,7 @@ function MenuStructureView() {
           item.parent == undefined ? item.parent = parentItems.id : null;
     }
     console.log("Données envoyées au backend (REORDER):", item);
-    await axiosInstance.post('/groupmenu/movedown', item)
+    await axiosInstance.post(`/groupmenu/movedown?id_portail=${activePortal}`, item)
     await axiosInstance.get('/groupmenu/getAll').then(response => {
       setAllMenus(
         response.data

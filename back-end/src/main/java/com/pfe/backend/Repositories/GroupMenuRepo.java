@@ -5,7 +5,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-public interface GroupMenuRepo extends JpaRepository<GroupMenu , Long> {
+public interface GroupMenuRepo extends JpaRepository<GroupMenu, Long> {
     GroupMenu findByMenuOrder(Integer order);
+
     List<GroupMenu> findByParentId(Long id);
 }

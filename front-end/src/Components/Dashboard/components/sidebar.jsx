@@ -4,6 +4,7 @@ import { useSidebar } from "./SidebarContext";
 import { jwtDecode } from "jwt-decode";
 import { useAxiosInstance } from "../hook/useAxiosInstance";
 import { Eye, EyeOff } from "lucide-react";
+import { v4 as uuidv4 } from 'uuid';
 
 export function Sidebar() {
   const axiosInstance = useAxiosInstance();
@@ -90,6 +91,8 @@ export function Sidebar() {
     navigate("/");
   };
 
+  let i=uuidv4();
+
   return (
     <>
       <aside className={`bg-gray-800 text-white w-64 p-6 fixed top-16 bottom-0 left-0 overflow-y-auto transition-transform duration-300 ease-in-out ${sidebarClass}`}>
@@ -102,6 +105,15 @@ export function Sidebar() {
               </Link>
             </ul>
           </div>
+          <div>
+            <h2 className="text-lg font-medium mb-4">Assistance AI</h2>
+            <ul>
+              <Link className="flex items-center py-2 px-4 rounded hover:bg-indigo-600" to={`/homepage/assistantAi/${i}`} >
+                🤖 Assistant
+              </Link>
+            </ul>
+          </div>
+          <br />
           <div>
             <h2 className="text-lg font-medium mb-4">Configuration</h2>
             <ul>
@@ -117,6 +129,12 @@ export function Sidebar() {
                     onClick={() => { setShowModal(true); setFeedback({ success: null, message: "" }); }}>
                     ➕ Ajouter un utilisateur
                   </button>
+                </ul>
+           
+                 <ul>
+                  <Link className="flex items-center py-2 px-4 rounded hover:bg-indigo-600" to="/homepage/pageValidation">
+                  ✅ Validations
+                  </Link>
                 </ul>
               </>
                 )}
