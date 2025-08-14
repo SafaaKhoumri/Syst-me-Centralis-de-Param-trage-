@@ -3,13 +3,13 @@ import React, { useState } from "react";
 const ChatInput = ({ onSend, disabled }) => {
   const [input, setInput] = useState("");
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (input.trim()) {
-      onSend(input);
-      setInput("");
-    }
-  };
+    const handleSubmit = (e) => {
+      e.preventDefault();
+      if (input.trim()) {
+        onSend(input);
+        setInput("");
+      }
+    };
 
   return (
     <form onSubmit={handleSubmit} className="modern-chatinput-bar" autoComplete="off">

@@ -164,7 +164,7 @@ useEffect(() => {
 
   // Fonction pour obtenir le nom d'affichage d'un rôle
   const getNomRole = (role) => {
-    return role.nom_Role || role.nom_role || `Rôle ${role.id}`;
+    return role.nom || `Rôle ${role.id}`;
   };
 
   return (

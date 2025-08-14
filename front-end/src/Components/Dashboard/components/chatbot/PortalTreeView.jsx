@@ -76,7 +76,7 @@ export default function PortalTreeView({ portal }) {
         <div>
           <b>Role(s):</b>{" "}
           {portal.content.role ? (
-            Array.isArray(portal.content.role) ? portal.content.role.map(r=>r.nom): portal.content.role.nom
+            Array.isArray(portal.content.role) ? portal.content.role.map(r=>r.nom+" , "): portal.content.role.nom
           ) : (
             <span style={{ color: "#888" }}>Aucun</span>
           )}
