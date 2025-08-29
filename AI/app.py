@@ -24,15 +24,86 @@ from langchain.schema import BaseMessage, HumanMessage, AIMessage
 from pydantic import BaseModel
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain.chains import ConversationChain
+from sqlalchemy import create_engine
+from datetime import datetime
 
 # Dictionnaire pour stocker les tâches en cours et leur statut d'annulation
 active_tasks = {}
 task_lock = threading.Lock()
-
+id_ai_res=0
     
  
 
-
+# Ajoutez cette classe après vos imports, avant la classe OpenRouterLLM
+class ExtendedPostgresChatMessageHistory(PostgresChatMessageHistory):
+    """Extension de PostgresChatMessageHistory pour récupérer les IDs des messages."""
+    
+    def __init__(self, connection_string: str, session_id: str, **kwargs):
+        """Initialiser avec la chaîne de connexion stockée."""
+        # D'abord initialiser la classe parent
+        super().__init__(connection_string=connection_string, session_id=session_id, **kwargs)
+        # Puis stocker la connection_string comme attribut
+        self._connection_string = connection_string
+    
+    def add_message(self, message: BaseMessage) -> dict:
+        poratils_list=[]
+        """Ajouter un message et retourner ses informations incluant l'ID."""
+        # Appeler la méthode parent pour sauvegarder
+        super().add_message(message)
+        
+        # Récupérer l'ID du dernier message inséré
+        try:
+            # Créer une nouvelle connexion temporaire
+            engine = create_engine(self._connection_string)
+            with engine.connect() as connection:
+                # Requête pour récupérer le dernier message de cette session
+                result = connection.execute(
+                    text("""
+                        SELECT id 
+                        FROM message_store
+                        WHERE session_id = :session_id 
+                        ORDER BY id DESC LIMIT 1
+                    """),
+                    {"session_id": self.session_id}
+                )
+                row = result.fetchone()
+                
+                portails = connection.execute(
+                    text("""
+                            SELECT id, message->'data'->>'content' as content
+                            FROM message_store where message->'data'->>'type' like 'ai'
+                        """)
+                )
+                portails_row = portails.fetchall()
+                
+                for portal in portails_row:
+                    poratils_list.append(portal);
+                
+                if row:
+                    return {
+                        "id": row[0],
+                        "portails": portails_row
+                    }
+                else:
+                    print("⚠️ Aucun message trouvé après insertion")
+                    return {
+                        "id": None, 
+                        "content": message.content, 
+                        "type": getattr(message, 'type', 'unknown'),
+                        "created_at": datetime.utcnow()
+                    }
+                    
+        except Exception as e:
+            print(f"❌ Erreur lors de la récupération de l'ID du message: {e}")
+            import traceback
+            traceback.print_exc()
+            return {
+                "id": None, 
+                "content": message.content, 
+                "type": getattr(message, 'type', 'unknown'),
+                "created_at": datetime.utcnow()
+            }
+        
 # Classe personnalisée pour intégrer OpenRouter API avec support d'arrêt amélioré
 class OpenRouterLLM(LLM):
     """Wrapper autour de l'API OpenRouter avec support d'arrêt amélioré."""
@@ -301,17 +372,19 @@ def process_portal_request(user_input, session_id, task_id , user_id , portal):
     """Traiter la requête portal en utilisant LLMChain pour un contrôle total."""
     try:
         # 1. Récupérer l'historique de la base de données (votre code est parfait)
-        history1 = PostgresChatMessageHistory(
+        history1 = ExtendedPostgresChatMessageHistory(
             connection_string="postgresql://postgres:postgres@localhost/pfe",
             session_id=session_id,
         )
-        history1.add_message(HumanMessage(content=user_input, additional_kwargs={"user_id": user_id}))
+        h=history1.add_message(HumanMessage(content=user_input, additional_kwargs={"user_id": user_id}))
 
         # 2. Formater l'historique pour l'injecter dans le prompt
         # On transforme la liste de messages en une simple chaîne de caractères.
         formatted_history = "\n".join(
             [f"{msg.type.capitalize()}: {msg.content}" for msg in history1.messages]
         )
+        
+        portails_list = h.get("portails", [])
 
         # 3. Initialiser le LLM
         llm = OpenRouterLLM(
@@ -322,13 +395,38 @@ def process_portal_request(user_input, session_id, task_id , user_id , portal):
 
         # 4. Définir le PromptTemplate. Notez les variables : 'chat_history' et 'human_input'.
         prompt = PromptTemplate(
-            input_variables=["chat_history", "human_input", "portal"], # On ajoute 'portal' pour être propre
+            input_variables=["chat_history", "human_input", "portal","portails_list"], # On ajoute 'portal' pour être propre
             template="""
 You are an expert data transformation and portal management assistant. Your primary goal is to convert old portal structures into a new, clean format, and then apply user modifications, paying close attention to ID management.
 
----
-**PRIMARY MISSION: DATA TRANSFORMATION AND MODIFICATION**
 
+**What you need to know:**
+- A GroupMenu can contain other GroupMenus and Menus.
+- A Menu is a link to a specific page within the portal.
+- Each portal has a name and can have associated roles.
+- Only Admins can use the application.
+- The company name is "PortNet SA," which facilitates all your international procedures.
+
+**Your task:**
+- The user will give you a request in French to create or modify the portal structure, or ask questions about the portal structure management application.
+- Always respond in French.
+
+
+---
+**PRIMARY RULES : STRICT Response Rules:**
+
+1. **ABSOLUTE PRIORITY - If the user greets you ("bonjour", "salut", "hello") or asks a general question ("ça va?", "qui es-tu?", "introduce yourself", etc.):**
+- Respond ONLY with a short, friendly sentence in French.
+- **IMMEDIATELY STOP responding after this sentence.**
+- **NEVER ADD a JSON object, code block, or additional text.**
+- **NO EXCEPTIONS to this rule.**
+- The response must be plain text ONLY.
+
+
+2. **ONLY if the user explicitly requests to create a new portal:**
+- Respond with a short, friendly sentence in French (e.g., "Voici votre portail !"), then output ONLY the JSON object for the portal as described below.
+
+3-** If the user requests to create a portal that you have already created, which means the name of portal is present in List of Portals that you have below , respond with FRENCH that you have already created this portal.
 When a portal is provided in the `Loaded Portal (Old Format)` context, you must follow this process:
 
 **Step 1: ANALYZE & MAP the Old Format.**
@@ -350,6 +448,19 @@ When a portal is provided in the `Loaded Portal (Old Format)` context, you must 
 - **Again, follow the `ID Management Rules` for any new elements.**
 - Recalculate `menuOrder` if necessary.
 
+**Step 4: add an attribute `Changes` in the end of the object json**
+- in this new attribute, you must add a list of changes made to the ONLY menus of the portal.
+- follow this format:
+```json
+"Changes": [
+    {{
+        "action": <Update , Create, Delete, Update Url>,
+        "object": <Name of menu>,
+        "description": <**if Create : Modification du portail `Name of portal` Ajout du menu `Name of menu` . **if Update : Modification du portail `Name of portal` Modification du menu `old Name of menu` au <new Name of menu> . **if Delete : Modification du portail `Name of portal` Suppression du menu `Name of menu` . **if Update Url : Modification du portail `Name of portal` Modification de l'url du menu `Name of menu` .>,
+    }}
+]
+```
+
 **FINAL OUTPUT:**
 - Your final response MUST be the **complete, transformed, and modified portal JSON in the new `Target Schema`**.
 - Prepend a short, friendly sentence in French (e.g., "Voici le portail transformé et mis à jour !").
@@ -369,7 +480,9 @@ When a portal is provided in the `Loaded Portal (Old Format)` context, you must 
 {{
     "id": <ID or null>,
     "nom": "<nom du portail>",
-    "role": [<liste des objets rôles>],
+    "role": [
+        {{id: null, "nom": "<role name>"}}
+        ],
     "groupMenu": [<objets groupMenu>]
 }}
 
@@ -399,9 +512,14 @@ When a portal is provided in the `Loaded Portal (Old Format)` context, you must 
 
 - **Creation:** If the user asks to create a portal, all `id` fields must be `null`.
 - **Greetings/Questions:** For "bonjour", "ça va?", etc., respond with a short, friendly text in French. **NO JSON.**
-
+- **If the user asks a question outside the scope of "What you need to know": **Respond ONLY with a short text in French stating that you cannot answer this question **NO JSON**.
+- **If the user asks a question about the app or the concepts described in "What You Need to Know":** Respond ONLY with a friendly text in French . **No JSON**
+- **If the user asks to add a new role to the portal:** Respond with the same JSON with adding the new role.
 ---
 **CONTEXT FOR THIS REQUEST:**
+
+**List of Portals:**
+{portails_list}
 
 **Loaded Portal (Old Format):**
 {portal}
@@ -425,7 +543,8 @@ When a portal is provided in the `Loaded Portal (Old Format)` context, you must 
         response = chain.invoke({
             "human_input": user_input,
             "chat_history": formatted_history,
-            "portal": portal if portal else "None"
+            "portal": portal if portal else "None",
+            "portails_list": portails_list
         })
         
         # La sortie de LLMChain est directement dans la clé 'text'
@@ -433,11 +552,12 @@ When a portal is provided in the `Loaded Portal (Old Format)` context, you must 
 
         # ... (votre code de validation de la réponse, ajout à l'historique, etc. reste le même) ...
         print(f"📤 Réponse générée: {response_text}...")
-        history1.add_message(AIMessage(content=response_text, additional_kwargs={"user_id": user_id}))
-        
+        ai_message_info = history1.add_message(AIMessage(content=response_text, additional_kwargs={"user_id": user_id}))
+        print(f"💾 Message IA sauvegardé avec l'ID: {ai_message_info.get('id')}")
+        id_ai_res = ai_message_info.get('id')
         complete_task(task_id)
         
-        return response_text
+        return {"response_text":response_text,"id_ai_res":ai_message_info.get('id')}
         
     except Exception as e:
         import traceback
@@ -491,14 +611,14 @@ def portal_assistant():
             try:
                 response = process_portal_request(user_input, session_id, task_id , user_id , portal)
                 
-                if response is None:
+                if response.get('response_text', '') is None:
                     # Tâche annulée
                     cleanup_task(task_id)
                     return
                 
                 # Parser et stocker le résultat (même logique que précédemment)
                 try:
-                    json_str = response.strip()
+                    json_str = response.get('response_text', '').strip()
                     start0= json_str[:json_str.find('{')]
                                         
                     if '{' in json_str and '}' in json_str:
@@ -520,6 +640,7 @@ def portal_assistant():
                     with task_lock:
                         if task_id in active_tasks:
                             active_tasks[task_id]['result'] = {
+                                'id_ai_res': response.get('id_ai_res', ''),
                                 'response0' : start0,
                                 'response':  json_obj,
                             }
@@ -532,7 +653,7 @@ def portal_assistant():
                         if task_id in active_tasks:
                             active_tasks[task_id]['error'] = {
                                 'session_id': session_id,
-                                'response': response,
+                                'response': response.get('response_text', ''),
                                 'error': f'Could not parse response as JSON: {str(e)}'
                             }
                             

@@ -558,23 +558,27 @@ public class PortailController{
     public ResponseEntity<?> validateTaskPortail(@RequestBody Map<Object,Object> o) {
         Map<Object, Object> map =(Map<Object, Object>) o.get("content");
         if(portailService.findByNom(map.get("nom").toString())!=null){
+            List<Role> roles = new ArrayList<>();
             Portail portail = portailService.findByNom(map.get("nom").toString());
             portail.setNom(map.get("nom").toString());
-            portail.setRole(map.get("role") != null ? ((List<Map<Object, Object>>) map.get("role")).stream()
-                    .map(roleMap -> {
-                        try{
-                            Role roleFromDb = roleRepository.findById(Long.valueOf(roleMap.get("id").toString())).orElse(null);
-                            return roleFromDb;
-                        }catch (NullPointerException e){
-                            Role role = new Role();
-                            role.setId(Long.valueOf(roleMap.get("id").toString()));
-                            role.setNom(roleMap.get("nom").toString());
-                            roleRepository.save(role);
-                            return role;
-                        }
+            if (map.get("role") != null) {
+                ((List<Map<Object,String>>) map.get("role")).forEach(roleMap -> {
+                    System.out.println("nom du role : " + roleMap.get("nom").toString());
+                    try {
+                        Role roleFromDb = roleRepository.findByNom(roleMap.get("nom").toString());
+                        System.out.println("le role " + roleFromDb.getNom() + " est deja present");
 
-
-                    }).collect(Collectors.toList()) : new ArrayList<>());
+                        roles.add(roleFromDb);
+                    } catch (Exception e) {
+                        Role role = new Role();
+                        role.setNom(roleMap.get("nom").toString());
+                        role = roleRepository.save(role);
+                        System.out.println("le role " + role.getNom() + " a été créé");
+                        roles.add(role);
+                    }
+                });
+            }
+            portail.setRole(roles);
             portail.setIsValid(authenticationService.getCurrentUser().get().getRole() == com.pfe.backend.user.Role.ADMIN ? typeValidate.VALIDATE : typeValidate.WAITING);
             portail.setDate_creation(LocalDateTime.now());
             portail.setUtilisateur(authenticationService.getCurrentUser().get());
@@ -585,27 +589,45 @@ public class PortailController{
             for(Map<Object, Object> entry : (List<Map<Object, Object>>) map.get("groupMenu")) {
                 recursiveaddGroupMenutoPortail(portail.getId(), entry, null);
             }
+            for(Map<Object,Object> change : (List<Map<Object, Object>>) map.get("Changes")){
+               Modification modification = new Modification();
+                modification.getPortails().add(portail);
+                LocalDateTime currentDateTime = LocalDateTime.now();
+                modification.setDate_creation(currentDateTime);
+                modification.setUser(authenticationService.getCurrentUser().get());
+                modification.setAction(change.get("action").toString());
+                modification.setPortail_name(portail.getNom());
+                modification.setDescription(change.get("description").toString());
+                modification.setMenu_name(change.get("object").toString());
+                Menu menu = menuService.getMenuByTitle(change.get("object").toString());
+                modification.getMenus().add(menu);
+                modificationService.addModification(modification);
+            }
+            Chatbot_messages_store chatbotMessagesStore = chatbotMessagesStoreService.getMessageById(Integer.valueOf(o.get("id_message").toString()));
+            chatbotMessagesStore.setValidated(true);
+            chatbotMessagesStoreService.save(chatbotMessagesStore);
         }else {
             Portail portail = new Portail();
             ArrayList<Role> roles = new ArrayList<>();
             portail.setNom(map.get("nom").toString());
             portail.setIsValid(authenticationService.getCurrentUser().get().getRole() == com.pfe.backend.user.Role.ADMIN ? typeValidate.VALIDATE : typeValidate.WAITING);
-            List<?> roleList = (List<?>) map.get("role");
-            if (roleList != null && !roleList.isEmpty()) {
-                for (Object r : roleList) {
-                    Role roleFromdb = roleRepository.findByNom(r.toString());
-                    if (roleFromdb != null) {
-                        roles.add(roleFromdb);
-                    } else {
+            if (map.get("role") != null) {
+                ((List<Map<Object,String>>) map.get("role")).forEach(roleMap -> {
+                    System.out.println("nom du role : " + roleMap.get("nom").toString());
+                    try {
+                        Role roleFromDb = roleRepository.findByNom(roleMap.get("nom").toString());
+                        System.out.println("le role " + roleFromDb.getNom() + " est deja present");
+
+                        roles.add(roleFromDb);
+                    } catch (Exception e) {
                         Role role = new Role();
-                        role.setNom(r.toString());
-                        roleRepository.save(role);
+                        role.setNom(roleMap.get("nom").toString());
+                        role = roleRepository.save(role);
+                        System.out.println("le role " + role.getNom() + " a été créé");
                         roles.add(role);
                     }
-
-                }
+                });
             }
-
             portail.setRole(roles);
             portail.setDate_creation(LocalDateTime.now());
             portail.setUtilisateur(authenticationService.getCurrentUser().get());
@@ -630,9 +652,12 @@ public class PortailController{
                 }
             }
             List<Map<Object, Object>> groupMenu = (List<Map<java.lang.Object, java.lang.Object>>) map.get("groupMenu");
-            for (Map<Object, Object> entry : groupMenu) {
-                System.out.println(entry);
+            if(!groupMenu.isEmpty()) {
+                for (Map<Object, Object> entry : groupMenu) {
+                    System.out.println(entry);
+                }
             }
+            System.out.println("id message :"+Integer.valueOf(o.get("id_message").toString()));
             Chatbot_messages_store chatbotMessagesStore = chatbotMessagesStoreService.getMessageById(Integer.valueOf(o.get("id_message").toString()));
             chatbotMessagesStore.setValidated(true);
             chatbotMessagesStoreService.save(chatbotMessagesStore);

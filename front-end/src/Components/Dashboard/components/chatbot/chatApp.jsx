@@ -17,6 +17,7 @@ const ChatApp = () => {
   const axiosInstance = useAxiosInstance();
   console.log("ID de la conversation :", i,"portal : ",p);
   const [messages, setMessages] = useState([]);
+  const [id_Messages, setId_Messages] = useState(0);
   
   // Fonction utilitaire pour gérer le localStorage
   const getStoredMessages = async (sessionId) => {
@@ -121,6 +122,7 @@ useEffect(() => {
   }, [messages, loading]);
 
   const handleSendMessage = async (userInput) => {
+    
     if (!userInput.trim()) return;
       setMessages((prevMessages) => [
         ...prevMessages,
@@ -131,6 +133,8 @@ useEffect(() => {
         },
       ])
     setLoading(true);
+
+      
 
     const controller = new AbortController();
     setAbortController(controller);
@@ -149,11 +153,13 @@ useEffect(() => {
         },
         { signal: controller.signal }
       );
+      
       myTaskId = postRes.data.task_id;
       setCurrentTaskId(myTaskId);
 
       let result = null;
       let result0 = null;
+      let id_Messages = 0;
       while (true) {
         // Si on a annulé, sortir sans continuer le polling
         if (cancelled || controller.signal.aborted) {
@@ -173,6 +179,7 @@ useEffect(() => {
         ) {
           result = statusRes.data.result.response;
           result0 = statusRes.data.result.response0;
+          id_Messages = statusRes.data.result.id_ai_res;
           break;
         }
         if (statusRes.data.status === "error") {
@@ -188,29 +195,25 @@ useEffect(() => {
           role: "assistant",
           content0: result0 ?? "Aucune réponse disponible.",
           content: result ?? "Erreur de réponse ou délai dépassé.",
+          id: id_Messages,
         },
       ])
+      window.dispatchEvent(new CustomEvent('conversationsUpdated'));
       
     } catch (error) {
       if (cancelled || controller.signal.aborted) {
         setMessages((newMessages)=>[
           ...newMessages,
           {
-            role: "user",
-            content0: userInput,
-            content: "",
-          },
-          {
             role: "assistant",
             content0: "Réponse interrompue par l'utilisateur.",
-            content: "Réponse interrompue par l'utilisateur.",
+            content: "",
           },
         ]);
       } else {
         setMessages((newMessages)=>[
           ...newMessages,
-          { role: "user", content0: userInput, content: "" },
-          { role: "assistant", content0: null, content: "Erreur lors de l'appel API." },
+          { role: "assistant", content0: "Erreur lors de l'appel API.", content: "" },
         ]);
       }
     } finally {
@@ -219,6 +222,7 @@ useEffect(() => {
       setCurrentTaskId(null);
     }
   };
+
 
   const handleStop = async () => {
     if (abortController) {
@@ -236,6 +240,24 @@ useEffect(() => {
       setCurrentTaskId(null);
     }
   };
+
+  const handleValidationUpdate = (messageIndex, isValidated) => {
+  console.log(`🔄 Mise à jour validation pour message ${messageIndex}: ${isValidated}`);
+  
+  setMessages(prevMessages => 
+    prevMessages.map((msg, index) => {
+      if (index === messageIndex) {
+        console.log(`✅ Message ${messageIndex} mis à jour: validated = ${isValidated}`);
+        return { 
+          ...msg, 
+          validated: isValidated 
+        };
+      }
+      return msg;
+    })
+  );
+};
+
 
   const BotIcon = () => (
     <div className="w-8 h-8 rounded-lg bg-blue-500 flex items-center justify-center">

@@ -35,4 +35,7 @@ public class MenuService {
             menuRepository.delete(menu);
         }
     }
+    public Menu getMenuByTitle(String title) {
+        return menuRepository.findByTitle(title);
+    }
 }

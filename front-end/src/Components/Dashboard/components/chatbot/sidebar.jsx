@@ -74,24 +74,37 @@ const getConversationTitle = (conversationid) => {
 
   // Formater la date
   const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffTime = Math.abs(now - date);
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    
-    if (diffDays === 1) {
-      return 'Aujourd\'hui';
-    } else if (diffDays === 2) {
-      return 'Hier';
-    } else if (diffDays <= 7) {
-      return `Il y a ${diffDays - 1} jours`;
-    } else {
-      return date.toLocaleDateString('fr-FR', { 
-        day: 'numeric', 
-        month: 'short' 
-      });
-    }
-  };
+    console.log("Date reçue :", dateString);
+   
+  // Nettoyer la chaîne de date pour la rendre compatible avec Date()
+  const cleanDateString = dateString
+    .replace(/\.\d{6}/, '') // Supprimer les microsecondes (.300889)
+    .replace(' +00:00', 'Z'); // Remplacer ' +00:00' par 'Z' (format UTC standard)
+  
+  const date = new Date(cleanDateString);
+  
+  // Vérifier si la date est valide
+  if (isNaN(date.getTime())) {
+    return 'Date invalide';
+  }
+  
+  const now = new Date();
+  const diffTime = Math.abs(now - date);
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  
+  if (diffDays === 1) {
+    return 'Aujourd\'hui';
+  } else if (diffDays === 2) {
+    return 'Hier';
+  } else if (diffDays <= 7) {
+    return `Il y a ${diffDays - 1} jours`;
+  } else {
+    return date.toLocaleDateString('fr-FR', { 
+      day: 'numeric', 
+      month: 'short' 
+    });
+  }
+};
 
   // Sélectionner une conversation
   const handleConversationClick = (conversationId) => {
@@ -162,7 +175,7 @@ const getConversationTitle = (conversationid) => {
                     {getConversationTitle(sessionId)}
                   </div>
                   <div className="text-xs text-gray-500">
-                    {formatDate(sessionId)}
+                    {formatDate(conversations[sessionId][0].createdAt)}
                   </div>
                 </div>
               </div>

@@ -37,6 +37,17 @@ public class DataLoader implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
+        com.pfe.backend.Entities.Role impo = new com.pfe.backend.Entities.Role();
+        impo.setNom("Importateur");
+        roleRepository.save(impo);
+        com.pfe.backend.Entities.Role expo = new com.pfe.backend.Entities.Role();
+        expo.setNom("Exportateur");
+        roleRepository.save(expo);
+        com.pfe.backend.Entities.Role trans = new com.pfe.backend.Entities.Role();
+        trans.setNom("Transitaire");
+
+
+
         User utilisateur = new User();
         utilisateur.setFullname("Amine");
         utilisateur.setCin("BJ889900");
