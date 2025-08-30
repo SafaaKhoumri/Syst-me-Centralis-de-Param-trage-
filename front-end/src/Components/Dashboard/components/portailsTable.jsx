@@ -337,7 +337,7 @@ export function PortailsTable({ onEdit, onDelete, onUpdate }) {
       await onSave({
         ...portal,
         name,
-        role: selectedRoles.map((r) => ({ id: r.id , nom: r.nom_Role })),
+        role: selectedRoles.map((r) => ({ id: r.id , nom: getNomRole(r) })),
       });
       onClose();
     } catch (e) {
