@@ -2,10 +2,7 @@ package com.pfe.backend.Entities;
 
 import com.fasterxml.jackson.annotation.JsonView;
 import com.pfe.backend.views.menu_portail_view;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -22,6 +19,9 @@ public class Role {
     private Long id;
     @JsonView(menu_portail_view.PortailView.class)
     private String nom;
+
+    @Column(name = "actif")
+    private Boolean actif=true;
 
     public void setId(Long id) {
         this.id = id;

@@ -61,7 +61,7 @@ public class SecurityConfiguration {
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOriginPatterns(List.of("http://localhost:5173","https://mgkdvx8j-5173.uks1.devtunnels.ms/"));
+        configuration.setAllowedOriginPatterns(List.of("http://localhost:5173","https://mgkdvx8j-5173.uks1.devtunnels.ms/","http://localhost:5174"));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type","Cookie"));
         configuration.setAllowCredentials(true);
