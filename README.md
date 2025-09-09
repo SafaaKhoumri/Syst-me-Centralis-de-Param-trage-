@@ -48,7 +48,7 @@ Exemple hiérarchique :
    cd PFE-project/BackOffice/front-end
    npm install
    npm run dev
-   cd ../../FrontOffice/front-office
+   cd ../../FrontOffice/front-end
    npm install
    npm run dev
    ```
