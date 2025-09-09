@@ -47,8 +47,10 @@ Exemple hiérarchique :
    git clone https://github.com/<username>/PFE-project.git
    cd PFE-project/BackOffice/front-end
    npm install
+   npm run dev
    cd ../../FrontOffice/front-office
    npm install
+   npm run dev
    ```
 2. **les dependences d'assistant AI** :
 ```bash
