@@ -133,4 +133,12 @@ public class Portail {
     public void setIsValid(typeValidate valid) {
         isValid = valid;
     }
+
+    public void setCode(String code) {
+        this.code = code;
+    }
+
+    public String getCode() {
+        return code;
+    }
 }

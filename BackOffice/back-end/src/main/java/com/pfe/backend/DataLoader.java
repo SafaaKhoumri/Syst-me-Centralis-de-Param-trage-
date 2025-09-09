@@ -79,8 +79,9 @@ public class DataLoader implements CommandLineRunner {
 
         Portail portail = new Portail();
         portail.setNom("Portail 1");
-        portail.getRole().add(administrateur);
+        portail.getRole().add(transitaire);
         portail.setUtilisateur(utilisateur);
+        portail.setCode("4c494e99-fa24-4125-8b4a-4515d74b7094");
         portail.setIsActive(true);
         portail.setIsValid(typeValidate.VALIDATE);
         portail.setGroupMenu(null);
